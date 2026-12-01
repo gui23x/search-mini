@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Copy,
   Code2,
   Database,
   Download,
@@ -14,6 +15,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  LoaderCircle,
   Settings,
   Sun,
   Upload,
@@ -30,12 +32,22 @@ import { MusicSection } from "./components/MusicSection";
 import { WorkspaceSection } from "./components/WorkspaceSection";
 import { NotesSection } from "./components/NotesSection";
 import { ModalsContainer } from "./components/ModalsContainer";
+import {
+  calculateBasicMath,
+  describeBasicMathInEnglish,
+  looksLikeMathExpression,
+} from "./utils/basicMath";
 
 export default function App() {
   const logic = useAppLogic();
   const tc = themeClasses[logic.currentAppliedTheme];
   const [isCreditsSubmenuOpen, setIsCreditsSubmenuOpen] = React.useState(false);
   const [showNotesLimitAlert, setShowNotesLimitAlert] = React.useState(false);
+  const [translatedText, setTranslatedText] = React.useState("");
+  const [translationSource, setTranslationSource] = React.useState("");
+  const [isTranslationLoading, setIsTranslationLoading] = React.useState(false);
+  const [translationError, setTranslationError] = React.useState("");
+  const [translationActionMessage, setTranslationActionMessage] = React.useState("");
   const menuSurfaceClass = `${tc.bg} ${
     logic.currentAppliedTheme === "light" ||
     logic.currentAppliedTheme === "pastel"
@@ -69,6 +81,128 @@ export default function App() {
   const isWebEngineSelected = webEngines.some(
     (engine) => engine.id === logic.activeEngineId,
   );
+  const translationSourceQuery = logic.searchQuery.trim();
+  const isMathExpression = looksLikeMathExpression(translationSourceQuery);
+  const rawMathResult = isMathExpression
+    ? calculateBasicMath(translationSourceQuery)
+    : null;
+  const mathResult =
+    rawMathResult === null
+      ? null
+      : Number(rawMathResult.toPrecision(12));
+  const mathEnglish =
+    mathResult === null
+      ? null
+      : describeBasicMathInEnglish(translationSourceQuery, mathResult);
+  const startsWithNumber = /^\d/.test(translationSourceQuery);
+  const showMathResult = logic.isMathCalculationEnabled && isMathExpression;
+  const hasCurrentTranslation =
+    translationSource !== "" && translationSource === translationSourceQuery;
+
+  React.useEffect(() => {
+    const source = logic.searchQuery.trim();
+    if (looksLikeMathExpression(source)) {
+      setTranslatedText("");
+      setTranslationSource("");
+      setIsTranslationLoading(false);
+      setTranslationError("");
+      setTranslationActionMessage("");
+      return;
+    }
+
+    if (
+      !logic.isEnglishTranslationEnabled ||
+      !isWebEngineSelected ||
+      /^\d/.test(source) ||
+      !source
+    ) {
+      setTranslatedText("");
+      setTranslationSource("");
+      setIsTranslationLoading(false);
+      setTranslationError("");
+      setTranslationActionMessage("");
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setTranslatedText("");
+    setTranslationSource("");
+    setIsTranslationLoading(false);
+    setTranslationError("");
+    setTranslationActionMessage("");
+
+    const timeout = window.setTimeout(async () => {
+      setIsTranslationLoading(true);
+      if (/^(.)\1*$/u.test(source)) {
+        setTranslationError("Não foi possível traduzir.");
+        setIsTranslationLoading(false);
+        return;
+      }
+
+      try {
+        const url = new URL("https://api.mymemory.translated.net/get");
+        url.searchParams.set("q", source);
+        url.searchParams.set("langpair", "pt|en");
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`Translation request failed (${response.status})`);
+        }
+
+        const data = (await response.json()) as {
+          responseData?: { translatedText?: unknown };
+          responseStatus?: number;
+        };
+        const result = data.responseData?.translatedText;
+        if (
+          data.responseStatus !== 200 ||
+          typeof result !== "string" ||
+          !result.trim()
+        ) {
+          throw new Error("Translation response did not contain a result");
+        }
+        if (cancelled) return;
+
+        const decoded = new DOMParser().parseFromString(result, "text/html")
+          .documentElement.textContent?.trim() || result.trim();
+        setTranslatedText(decoded);
+        setTranslationSource(source);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Não foi possível traduzir a pesquisa.", error);
+        setTranslationError("Não foi possível traduzir.");
+      } finally {
+        if (!cancelled) setIsTranslationLoading(false);
+      }
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    logic.isEnglishTranslationEnabled,
+    logic.searchQuery,
+    isWebEngineSelected,
+  ]);
+
+  const searchWithTranslation = () => {
+    if (!hasCurrentTranslation || !translatedText) return;
+    window.location.href =
+      logic.currentActiveEngine.url + encodeURIComponent(translatedText);
+  };
+
+  const copyTranslation = async () => {
+    if (!hasCurrentTranslation || !translatedText) return;
+    try {
+      await navigator.clipboard.writeText(translatedText);
+      setTranslationActionMessage("Tradução copiada.");
+    } catch (error) {
+      console.error("Não foi possível copiar a tradução.", error);
+      setTranslationActionMessage("Não foi possível copiar a tradução.");
+    }
+  };
   const selectEngine = (engineId: string) => {
     logic.setActiveEngineId(engineId);
     logic.setIsAiMode(false);
@@ -202,7 +336,7 @@ export default function App() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute left-0 top-full z-40 w-[min(174px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:pt-0 sm:pl-4"
+                                className="absolute left-0 top-full z-40 w-[min(236px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:pt-0 sm:pl-4"
                               >
                                 <div
                                   role="menu"
@@ -224,6 +358,65 @@ export default function App() {
                                       </button>
                                     );
                                   })}
+                                  <div
+                                    className={`my-1.5 border-t ${tc.settingsDivider}`}
+                                  />
+                                  <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    aria-checked={logic.isEnglishTranslationEnabled}
+                                    onClick={() =>
+                                      logic.setIsEnglishTranslationEnabled(
+                                        !logic.isEnglishTranslationEnabled,
+                                      )
+                                    }
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[0.76rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block">Tradução Inglês</span>
+                                      <span className="block text-[0.66rem] opacity-55">
+                                        {logic.isEnglishTranslationEnabled
+                                          ? "Ativado"
+                                          : "Desativado"}
+                                      </span>
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${logic.isEnglishTranslationEnabled ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+                                    >
+                                      <span
+                                        className={`absolute top-0.5 h-3 w-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${logic.isEnglishTranslationEnabled ? "left-[17px]" : "left-0.5"}`}
+                                      />
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    aria-checked={logic.isMathCalculationEnabled}
+                                    onClick={() =>
+                                      logic.setIsMathCalculationEnabled(
+                                        !logic.isMathCalculationEnabled,
+                                      )
+                                    }
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[0.76rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block">Cálculos</span>
+                                      <span className="block text-[0.66rem] opacity-55">
+                                        {logic.isMathCalculationEnabled
+                                          ? "Ativado"
+                                          : "Desativado"}
+                                      </span>
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${logic.isMathCalculationEnabled ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+                                    >
+                                      <span
+                                        className={`absolute top-0.5 h-3 w-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${logic.isMathCalculationEnabled ? "left-[17px]" : "left-0.5"}`}
+                                      />
+                                    </span>
+                                  </button>
                                 </div>
                               </motion.div>
                             )}
@@ -597,6 +790,121 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            <AnimatePresence>
+              {(showMathResult ||
+                (logic.isEnglishTranslationEnabled &&
+                  !startsWithNumber &&
+                  !isMathExpression)) &&
+                isWebEngineSelected &&
+                translationSourceQuery && (
+                  <motion.div
+                    layout
+                    initial={{ opacity: 0, y: -8, scale: 0.98, height: 0 }}
+                    animate={{ opacity: 1, y: 0, scale: 1, height: "auto" }}
+                    exit={{ opacity: 0, y: -6, scale: 0.99, height: 0 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 420,
+                      damping: 34,
+                      mass: 0.7,
+                      opacity: { duration: 0.2 },
+                    }}
+                    className={`mt-2 w-[90%] self-center overflow-hidden rounded-xl border px-3 py-2 sm:w-[85%] ${tc.searchBoxBg} ${tc.searchBoxBorder}`}
+                    aria-live="polite"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <div className="min-w-0 flex-1">
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.div
+                            key={
+                              showMathResult
+                                ? mathResult === null
+                                  ? "math-error"
+                                  : `math-${mathResult}`
+                                : isTranslationLoading
+                                  ? "loading"
+                                  : translationError
+                                    ? "translation-error"
+                                    : hasCurrentTranslation
+                                      ? `translation-${translatedText}`
+                                      : "translation-waiting"
+                            }
+                            initial={{ opacity: 0, y: 5, filter: "blur(4px)" }}
+                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                            exit={{ opacity: 0, y: -3, filter: "blur(3px)" }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            {showMathResult ? (
+                              mathResult === null ? (
+                                <span className="text-sm text-red-400">
+                                  Não foi possível calcular.
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap items-baseline gap-2 text-sm">
+                                  <span className={tc.buttonText}>
+                                    {translationSourceQuery} =
+                                  </span>
+                                  <strong className={`text-base ${tc.text}`}>
+                                    {mathResult.toLocaleString("pt-BR", {
+                                      maximumFractionDigits: 10,
+                                    })}
+                                  </strong>
+                                  {mathEnglish && (
+                                    <span className={`basis-full text-sm ${tc.buttonText}`}>
+                                      {mathEnglish}
+                                    </span>
+                                  )}
+                                </div>
+                              )
+                            ) : isTranslationLoading ? (
+                              <span className={`flex items-center gap-2 text-sm ${tc.buttonText}`}>
+                                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                                Traduzindo...
+                              </span>
+                            ) : translationError ? (
+                              <span className="text-sm text-red-400">
+                                {translationError}
+                              </span>
+                            ) : hasCurrentTranslation ? (
+                              <button
+                                type="button"
+                                onClick={searchWithTranslation}
+                                title="Pesquisar usando a tradução"
+                                className={`block w-full whitespace-normal break-words text-left text-sm transition-opacity hover:opacity-70 ${tc.text}`}
+                              >
+                                {translatedText}
+                              </button>
+                            ) : (
+                              <span className={`text-sm ${tc.buttonText}`}>
+                                Preparando tradução...
+                              </span>
+                            )}
+                          </motion.div>
+                        </AnimatePresence>
+                        {translationActionMessage && (
+                          <span className={`mt-1 block text-xs ${tc.buttonText}`}>
+                            {translationActionMessage}
+                          </span>
+                        )}
+                      </div>
+                      {!showMathResult && hasCurrentTranslation && (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={copyTranslation}
+                            title="Copiar tradução"
+                            aria-label="Copiar tradução"
+                            className={`rounded-lg p-1.5 transition-colors ${tc.buttonText} ${tc.buttonHoverBg} ${tc.buttonHoverText}`}
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+            </AnimatePresence>
 
             <AnimatePresence>
               {logic.showSettingsPanel && logic.activeEngineId === "workspace" ? (

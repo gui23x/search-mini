@@ -104,6 +104,12 @@ export const useAppLogic = () => {
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
   const [isMonochromeMode, setIsMonochromeMode] = useState(() => localStorage.getItem('isMonochromeMode') === 'true');
   const [workspaceSearchFallback, setWorkspaceSearchFallback] = useState(() => localStorage.getItem('workspaceSearchFallback') === 'true');
+  const [isEnglishTranslationEnabled, setIsEnglishTranslationEnabled] = useState(
+    () => localStorage.getItem('isEnglishTranslationEnabled') === 'true',
+  );
+  const [isMathCalculationEnabled, setIsMathCalculationEnabled] = useState(
+    () => localStorage.getItem('isMathCalculationEnabled') !== 'false',
+  );
   const [musicTracks, setMusicTracks] = useState<MusicTrack[]>(readMusicTracks);
   const [musicInputError, setMusicInputError] = useState('');
   const [musicBackgroundEnabled, setMusicBackgroundEnabled] = useState(
@@ -196,6 +202,12 @@ export const useAppLogic = () => {
   }, []);
   useEffect(() => { localStorage.setItem('isMonochromeMode', String(isMonochromeMode)); }, [isMonochromeMode]);
   useEffect(() => { localStorage.setItem('workspaceSearchFallback', String(workspaceSearchFallback)); }, [workspaceSearchFallback]);
+  useEffect(() => {
+    localStorage.setItem('isEnglishTranslationEnabled', String(isEnglishTranslationEnabled));
+  }, [isEnglishTranslationEnabled]);
+  useEffect(() => {
+    localStorage.setItem('isMathCalculationEnabled', String(isMathCalculationEnabled));
+  }, [isMathCalculationEnabled]);
   useEffect(() => {
     try {
       localStorage.setItem('musicPlaylist', JSON.stringify(musicTracks));
@@ -447,7 +459,7 @@ export const useAppLogic = () => {
 
   const handleExportData = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    const data = { preferredEngine: activeEngineId, isMonochromeMode, workspaceSearchFallback, themePreference, workspaceCards, musicTracks, notes, noteSize, notesSearchMode, lastSearchEngineId, geminiApiKey, geminiModel, chatSessions };
+    const data = { preferredEngine: activeEngineId, isMonochromeMode, workspaceSearchFallback, isEnglishTranslationEnabled, isMathCalculationEnabled, themePreference, workspaceCards, musicTracks, notes, noteSize, notesSearchMode, lastSearchEngineId, geminiApiKey, geminiModel, chatSessions };
     setExportDataJson(JSON.stringify(data, null, 2));
     setExportDataModalOpen(true);
     setIsMenuOpen(false); setIsDataSubmenuOpen(false);
@@ -462,6 +474,8 @@ export const useAppLogic = () => {
         if (data.preferredEngine) setActiveEngineId(data.preferredEngine === 'youtube' ? 'google' : data.preferredEngine);
         if (data.isMonochromeMode !== undefined) setIsMonochromeMode(data.isMonochromeMode);
         if (data.workspaceSearchFallback !== undefined) setWorkspaceSearchFallback(data.workspaceSearchFallback);
+        if (data.isEnglishTranslationEnabled !== undefined) setIsEnglishTranslationEnabled(data.isEnglishTranslationEnabled);
+        if (data.isMathCalculationEnabled !== undefined) setIsMathCalculationEnabled(data.isMathCalculationEnabled);
         const importedTracks = data.musicTracks ?? data.musicPlaylist;
         if (importedTracks !== undefined) setMusicTracks(normalizeMusicTracks(importedTracks));
         if (data.themePreference) setThemePreference(data.themePreference);
@@ -486,7 +500,7 @@ export const useAppLogic = () => {
     activeEngineId, setActiveEngineId, searchQuery, setSearchQuery, isMenuOpen, setIsMenuOpen, lastSearchEngineId,
     isSubmenuOpen, setIsSubmenuOpen, isThemeSubmenuOpen, setIsThemeSubmenuOpen, isDataSubmenuOpen, setIsDataSubmenuOpen,
     showSettingsPanel, setShowSettingsPanel, isMonochromeMode, setIsMonochromeMode,
-    workspaceSearchFallback, setWorkspaceSearchFallback, musicTracks, setMusicTracks, musicInputError, setMusicInputError, musicBackgroundEnabled, setMusicBackgroundEnabled, musicVisualizationMode, setMusicVisualizationMode, themePreference, setThemePreference,
+    workspaceSearchFallback, setWorkspaceSearchFallback, isEnglishTranslationEnabled, setIsEnglishTranslationEnabled, isMathCalculationEnabled, setIsMathCalculationEnabled, musicTracks, setMusicTracks, musicInputError, setMusicInputError, musicBackgroundEnabled, setMusicBackgroundEnabled, musicVisualizationMode, setMusicVisualizationMode, themePreference, setThemePreference,
     isAiMode, setIsAiMode, geminiApiKey, setGeminiApiKey, geminiModel, setGeminiModel,
     chatSessions, setChatSessions, currentSessionId, setCurrentSessionId, showHistoryModal, setShowHistoryModal,
     chatMessages, attachments, setAttachments, isAiLoading, showScrollButton,
