@@ -1,6 +1,14 @@
 import React from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
+import { MusicVisualizationMode } from "../types";
+import { MusicVisualization } from "./MusicVisualization";
+
+const musicVisualizations: Array<{ mode: MusicVisualizationMode; label: string }> = [
+  { mode: "waves", label: "Ondas" },
+  { mode: "beats", label: "Batidas" },
+  { mode: "none", label: "Nada" },
+];
 
 interface SettingsPanelProps {
   tc: any;
@@ -9,6 +17,10 @@ interface SettingsPanelProps {
   setIsMonochromeMode: (val: boolean) => void;
   workspaceSearchFallback: boolean;
   setWorkspaceSearchFallback: (val: boolean) => void;
+  musicBackgroundEnabled?: boolean;
+  setMusicBackgroundEnabled?: (val: boolean) => void;
+  musicVisualizationMode?: MusicVisualizationMode;
+  setMusicVisualizationMode?: (mode: MusicVisualizationMode) => void;
   setShowSettingsPanel: (val: boolean) => void;
 }
 
@@ -22,6 +34,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   setIsMonochromeMode,
   workspaceSearchFallback,
   setWorkspaceSearchFallback,
+  musicBackgroundEnabled = false,
+  setMusicBackgroundEnabled,
+  musicVisualizationMode = "waves",
+  setMusicVisualizationMode,
   setShowSettingsPanel,
 }) => {
   return (
@@ -40,21 +56,76 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       <div
         className={`rounded-xl p-4 backdrop-blur-md space-y-4 ${tc.settingsPanelBg} ${tc.settingsPanelBorder}`}
       >
-        <div className="flex items-center justify-between">
-          <label
-            className={`text-[10px] font-semibold ${tc.settingsLabelText}`}
-          >
-            Modo Monocromático
-          </label>
-          <button
-            onClick={() => setIsMonochromeMode(!isMonochromeMode)}
-            className={`w-8 h-4 rounded-full transition-colors relative ${isMonochromeMode ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
-          >
-            <div
-              className={`absolute top-0.5 w-3 h-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${isMonochromeMode ? "left-[17px]" : "left-0.5"}`}
-            />
-          </button>
-        </div>
+        {activeEngineId === "workspace" && (
+          <div className="flex items-center justify-between">
+            <label
+              className={`text-[10px] font-semibold ${tc.settingsLabelText}`}
+            >
+              Modo Monocromático
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsMonochromeMode(!isMonochromeMode)}
+              aria-label="Alternar modo monocromático"
+              aria-pressed={isMonochromeMode}
+              className={`w-8 h-4 rounded-full transition-colors relative ${isMonochromeMode ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+            >
+              <div
+                className={`absolute top-0.5 w-3 h-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${isMonochromeMode ? "left-[17px]" : "left-0.5"}`}
+              />
+            </button>
+          </div>
+        )}
+
+        {activeEngineId === "music" && setMusicBackgroundEnabled && (
+          <>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <label
+                  className={`text-[10px] font-semibold ${tc.settingsLabelText}`}
+                >
+                  Segundo plano
+                </label>
+                <p className={`mt-1 text-[10px] ${tc.buttonText}`}>
+                  Mini player visível fora da sessão de música.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMusicBackgroundEnabled(!musicBackgroundEnabled)}
+                aria-label="Alternar mini player em segundo plano"
+                aria-pressed={musicBackgroundEnabled}
+                className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${musicBackgroundEnabled ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+              >
+                <span
+                  className={`absolute top-0.5 h-3 w-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${musicBackgroundEnabled ? "left-[17px]" : "left-0.5"}`}
+                />
+              </button>
+            </div>
+
+            {setMusicVisualizationMode && (
+              <fieldset className={`border-t pt-3 ${tc.settingsDivider}`}>
+                <legend className={`mb-2 text-[10px] font-semibold ${tc.settingsLabelText}`}>
+                  Visualização do mini player
+                </legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {musicVisualizations.map(({ mode, label }) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setMusicVisualizationMode(mode)}
+                      aria-pressed={musicVisualizationMode === mode}
+                      className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] transition-colors ${musicVisualizationMode === mode ? `${tc.channelCardSelectedBorder} ${tc.text} bg-black/5` : `${tc.videoCardBorder} ${tc.buttonText} ${tc.buttonHoverBg}`}`}
+                    >
+                      <MusicVisualization mode={mode} isPlaying preview />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </>
+        )}
 
         {activeEngineId === "workspace" && (
           <div

@@ -1,4 +1,5 @@
 import React, { DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -17,13 +18,18 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { MusicChapter, MusicTrack } from "../types";
+import { MusicChapter, MusicTrack, MusicVisualizationMode } from "../types";
+import { MusicVisualization } from "./MusicVisualization";
 
 interface MusicSectionProps {
   tc: any;
   tracks: MusicTrack[];
   setTracks: React.Dispatch<React.SetStateAction<MusicTrack[]>>;
   musicInputError: string;
+  musicBackgroundEnabled: boolean;
+  musicVisualizationMode: MusicVisualizationMode;
+  isMusicSessionActive: boolean;
+  onOpenMusicSession: () => void;
 }
 
 interface YouTubePlayer {
@@ -200,7 +206,16 @@ const MusicTrackCard: React.FC<{
   </div>
 );
 
-export const MusicSection: React.FC<MusicSectionProps> = ({ tc, tracks, setTracks, musicInputError }) => {
+export const MusicSection: React.FC<MusicSectionProps> = ({
+  tc,
+  tracks,
+  setTracks,
+  musicInputError,
+  musicBackgroundEnabled,
+  musicVisualizationMode,
+  isMusicSessionActive,
+  onOpenMusicSession,
+}) => {
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(
     () => {
       const savedTrackId = localStorage.getItem("currentMusicTrackId");
@@ -527,7 +542,7 @@ export const MusicSection: React.FC<MusicSectionProps> = ({ tc, tracks, setTrack
     <motion.section
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="mt-4 w-full max-w-4xl"
+      className={`mt-4 w-full max-w-4xl ${isMusicSessionActive && musicBackgroundEnabled ? "pb-24" : ""} ${isMusicSessionActive ? "" : "hidden"}`}
     >
       <div
         className={`relative isolate mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border p-4 sm:p-7 ${tc.settingsPanelBg} ${tc.settingsPanelBorder}`}
@@ -780,6 +795,68 @@ export const MusicSection: React.FC<MusicSectionProps> = ({ tc, tracks, setTrack
           </div>
         )}
       </div>
+
+      {musicBackgroundEnabled && !isMusicSessionActive && createPortal(
+        <div
+          className={`fixed bottom-3 left-1/2 z-[80] flex w-[min(88vw,21rem)] -translate-x-1/2 flex-col gap-1 overflow-hidden rounded-[18px] border px-3 py-2 backdrop-blur-xl ${tc.settingsPanelBg} ${tc.settingsPanelBorder} ${tc.text}`}
+          role="group"
+          aria-label="Mini player de música"
+        >
+          <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <p className="max-w-[15ch] truncate text-[11px] font-semibold leading-4">
+                {currentTrack?.title ?? "Nenhuma faixa selecionada"}
+              </p>
+              <p className={`text-[10px] leading-3 ${tc.buttonText}`}>
+                {currentTrack ? formatTime(currentTime) : "Adicione uma música"}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => moveTrack(-1)}
+                disabled={tracks.length === 0}
+                aria-label="Faixa anterior"
+                className={`rounded-md p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tc.buttonText} ${tc.buttonHoverBg}`}
+              >
+                <SkipBack className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                disabled={tracks.length === 0}
+                aria-label={isPlaying ? "Pausar música" : "Reproduzir música"}
+                className={`rounded-md p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tc.text} ${tc.buttonHoverBg}`}
+              >
+                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => moveTrack(1)}
+                disabled={tracks.length === 0}
+                aria-label="Próxima faixa"
+                className={`rounded-md p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tc.buttonText} ${tc.buttonHoverBg}`}
+              >
+                <SkipForward className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenMusicSession}
+                aria-label="Abrir sessão de música"
+                title="Abrir sessão de música"
+                className={`rounded-md p-1.5 transition-colors ${tc.buttonText} ${tc.buttonHoverBg}`}
+              >
+                <Music2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <MusicVisualization
+            mode={musicVisualizationMode}
+            isPlaying={isPlaying}
+          />
+        </div>,
+        document.body,
+      )}
 
       {musicInputError && (
         <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">

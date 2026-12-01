@@ -511,14 +511,26 @@ export default function App() {
 
                 <div className="flex items-center ml-1 gap-1">
                   {logic.activeEngineId === "music" && (
-                    <button
-                      type="submit"
-                      aria-label="Adicionar música à playlist"
-                      title="Adicionar música à playlist"
-                      className={`flex items-center justify-center rounded-lg p-1.5 transition-colors ${tc.buttonText} ${tc.buttonHoverBg} ${tc.buttonHoverText}`}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
+                    <>
+                      <button
+                        type="submit"
+                        aria-label="Adicionar música à playlist"
+                        title="Adicionar música à playlist"
+                        className={`flex items-center justify-center rounded-lg p-1.5 transition-colors ${tc.buttonText} ${tc.buttonHoverBg} ${tc.buttonHoverText}`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => logic.setShowSettingsPanel(!logic.showSettingsPanel)}
+                        aria-label="Configurações de música"
+                        aria-expanded={logic.showSettingsPanel}
+                        title="Configurações"
+                        className={`flex items-center justify-center rounded-lg p-1.5 transition-colors ${tc.buttonText} ${tc.buttonHoverBg} ${tc.buttonHoverText}`}
+                      >
+                        <Settings className="h-4 w-4" />
+                      </button>
+                    </>
                   )}
                 </div>
               </form>
@@ -606,6 +618,20 @@ export default function App() {
                   setNoteSize={logic.setNoteSize}
                   setShowSettingsPanel={logic.setShowSettingsPanel}
                 />
+              ) : logic.showSettingsPanel && logic.activeEngineId === "music" ? (
+                <SettingsPanel
+                  tc={tc}
+                  activeEngineId={logic.activeEngineId}
+                  isMonochromeMode={logic.isMonochromeMode}
+                  setIsMonochromeMode={logic.setIsMonochromeMode}
+                  workspaceSearchFallback={logic.workspaceSearchFallback}
+                  setWorkspaceSearchFallback={logic.setWorkspaceSearchFallback}
+                  musicBackgroundEnabled={logic.musicBackgroundEnabled}
+                  setMusicBackgroundEnabled={logic.setMusicBackgroundEnabled}
+                  musicVisualizationMode={logic.musicVisualizationMode}
+                  setMusicVisualizationMode={logic.setMusicVisualizationMode}
+                  setShowSettingsPanel={logic.setShowSettingsPanel}
+                />
               ) : null}
             </AnimatePresence>
           </motion.div>
@@ -624,12 +650,19 @@ export default function App() {
           />
         )}
 
-        {!logic.isAiMode && logic.activeEngineId === "music" && (
+        {(!logic.isAiMode && logic.activeEngineId === "music" || logic.musicBackgroundEnabled) && (
           <MusicSection
             tc={tc}
             tracks={logic.musicTracks}
             setTracks={logic.setMusicTracks}
             musicInputError={logic.musicInputError}
+            musicBackgroundEnabled={logic.musicBackgroundEnabled}
+            musicVisualizationMode={logic.musicVisualizationMode}
+            isMusicSessionActive={logic.activeEngineId === "music"}
+            onOpenMusicSession={() => {
+              selectEngine("music");
+              logic.setShowSettingsPanel(false);
+            }}
           />
         )}
 

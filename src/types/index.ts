@@ -41,6 +41,8 @@ export interface MusicChapter {
     time: number;
 }
 
+export type MusicVisualizationMode = "waves" | "none" | "beats";
+
 export interface NoteCard {
     id: string;
     title: string;

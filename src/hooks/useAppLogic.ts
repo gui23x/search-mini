@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { webEngines, allEngines } from '../constants/engines';
-import { WorkspaceCard, WorkspaceCardFormData, SearchEngine, MusicTrack, NoteCard, NoteSize, NotesSearchMode } from '../types';
+import { WorkspaceCard, WorkspaceCardFormData, SearchEngine, MusicTrack, MusicVisualizationMode, NoteCard, NoteSize, NotesSearchMode } from '../types';
 import { ThemePreference } from '../constants/themeClasses';
 
 export type ChatSession = {
@@ -106,6 +106,15 @@ export const useAppLogic = () => {
   const [workspaceSearchFallback, setWorkspaceSearchFallback] = useState(() => localStorage.getItem('workspaceSearchFallback') === 'true');
   const [musicTracks, setMusicTracks] = useState<MusicTrack[]>(readMusicTracks);
   const [musicInputError, setMusicInputError] = useState('');
+  const [musicBackgroundEnabled, setMusicBackgroundEnabled] = useState(
+    () => localStorage.getItem('musicBackgroundEnabled') === 'true',
+  );
+  const [musicVisualizationMode, setMusicVisualizationMode] = useState<MusicVisualizationMode>(() => {
+    const savedMode = localStorage.getItem('musicVisualizationMode');
+    return savedMode === 'none' || savedMode === 'beats'
+      ? savedMode
+      : 'waves';
+  });
   const [notes, setNotes] = useState<NoteCard[]>(readNotes);
   const [noteSize, setNoteSize] = useState<NoteSize>(() => {
     const saved = localStorage.getItem('noteSize');
@@ -195,6 +204,12 @@ export const useAppLogic = () => {
       setMusicInputError('Não foi possível salvar a playlist neste dispositivo.');
     }
   }, [musicTracks]);
+  useEffect(() => {
+    localStorage.setItem('musicBackgroundEnabled', String(musicBackgroundEnabled));
+  }, [musicBackgroundEnabled]);
+  useEffect(() => {
+    localStorage.setItem('musicVisualizationMode', musicVisualizationMode);
+  }, [musicVisualizationMode]);
   useEffect(() => {
     try {
       localStorage.setItem('notes', JSON.stringify(notes));
@@ -471,7 +486,7 @@ export const useAppLogic = () => {
     activeEngineId, setActiveEngineId, searchQuery, setSearchQuery, isMenuOpen, setIsMenuOpen, lastSearchEngineId,
     isSubmenuOpen, setIsSubmenuOpen, isThemeSubmenuOpen, setIsThemeSubmenuOpen, isDataSubmenuOpen, setIsDataSubmenuOpen,
     showSettingsPanel, setShowSettingsPanel, isMonochromeMode, setIsMonochromeMode,
-    workspaceSearchFallback, setWorkspaceSearchFallback, musicTracks, setMusicTracks, musicInputError, setMusicInputError, themePreference, setThemePreference,
+    workspaceSearchFallback, setWorkspaceSearchFallback, musicTracks, setMusicTracks, musicInputError, setMusicInputError, musicBackgroundEnabled, setMusicBackgroundEnabled, musicVisualizationMode, setMusicVisualizationMode, themePreference, setThemePreference,
     isAiMode, setIsAiMode, geminiApiKey, setGeminiApiKey, geminiModel, setGeminiModel,
     chatSessions, setChatSessions, currentSessionId, setCurrentSessionId, showHistoryModal, setShowHistoryModal,
     chatMessages, attachments, setAttachments, isAiLoading, showScrollButton,
