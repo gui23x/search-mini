@@ -38,6 +38,45 @@ import {
   looksLikeMathExpression,
 } from "./utils/basicMath";
 
+const isLikelyEnglish = (text: string): boolean => {
+  const normalized = text.toLocaleLowerCase("en");
+  if (/[áàâãéêíóôõúüç]/i.test(text)) return false;
+  if (/\b(o|os|um|uma|uns|umas|de|da|dos|das|que|em|nos|nas|para|por|com|como|mais|não|sim|eu|você|ele|ela|nós|vocês|eles|elas|meu|minha|seu|sua|ser|estar|fazer|casa|obrigado|obrigada|quero|preciso|ajuda)\b/i.test(normalized)) {
+    return false;
+  }
+  return /\b(the|is|are|was|were|be|been|being|have|has|had|do|does|did|a|an|and|or|but|if|then|what|how|where|when|why|who|which|this|that|these|those|with|for|from|to|of|in|on|at|my|your|his|her|their|our|hello|hi|thanks|thank|please|love|good|great|word|house|dog|cat|book|water|food|time|day|world|friend|work|car|music|happy|beautiful|computer|phone|help|translate|translation|meaning|apple|run|walk|fast|slow|small|large|big|red|blue|green|black|white|today|tomorrow|yesterday|morning|night|language|sentence|can|could|will|would|should|yes|sorry|goodbye|one|two|three|four|five|six|seven|eight|nine|ten|open|close|start|stop|go|come|eat|drink|sleep|read|write)\b/i.test(normalized);
+};
+
+const parenthesisColors = [
+  "text-sky-400",
+  "text-violet-400",
+  "text-amber-400",
+  "text-emerald-400",
+  "text-rose-400",
+  "text-cyan-400",
+];
+
+const renderMathExpression = (expression: string): React.ReactNode => {
+  let depth = 0;
+  return Array.from(expression).map((character, index) => {
+    if (character === "(") {
+      const color = parenthesisColors[depth % parenthesisColors.length];
+      depth += 1;
+      return <span key={index} className={color}>{character}</span>;
+    }
+    if (character === ")") {
+      depth = Math.max(0, depth - 1);
+      return <span key={index} className={parenthesisColors[depth % parenthesisColors.length]}>{character}</span>;
+    }
+    return character;
+  });
+};
+
+type CurrencyRates = {
+  rates: Record<"USD" | "EUR" | "GBP", number>;
+  updatedAt: string;
+};
+
 export default function App() {
   const logic = useAppLogic();
   const tc = themeClasses[logic.currentAppliedTheme];
@@ -48,6 +87,10 @@ export default function App() {
   const [isTranslationLoading, setIsTranslationLoading] = React.useState(false);
   const [translationError, setTranslationError] = React.useState("");
   const [translationActionMessage, setTranslationActionMessage] = React.useState("");
+  const [currencyRates, setCurrencyRates] = React.useState<CurrencyRates | null>(null);
+  const [isCurrencyLoading, setIsCurrencyLoading] = React.useState(false);
+  const [currencyError, setCurrencyError] = React.useState("");
+  const currencyRatesCache = React.useRef<CurrencyRates | null>(null);
   const menuSurfaceClass = `${tc.bg} ${
     logic.currentAppliedTheme === "light" ||
     logic.currentAppliedTheme === "pastel"
@@ -94,7 +137,16 @@ export default function App() {
     mathResult === null
       ? null
       : describeBasicMathInEnglish(translationSourceQuery, mathResult);
-  const startsWithNumber = /^\d/.test(translationSourceQuery);
+  const startsWithNumber = /^[\d.,]/.test(translationSourceQuery);
+  const currencyMatch = translationSourceQuery.match(/^(?:R\$\s*|\$\s*)(\d+(?:[.,]\d+)?)$/i);
+  const brlAmount = currencyMatch ? Number(currencyMatch[1].replace(",", ".")) : null;
+  const showMathHelpers =
+    logic.isMathCalculationEnabled &&
+    isWebEngineSelected &&
+    (/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(translationSourceQuery) || isMathExpression);
+  const translationDirection = isLikelyEnglish(translationSourceQuery)
+    ? "en|pt"
+    : "pt|en";
   const showMathResult = logic.isMathCalculationEnabled && isMathExpression;
   const hasCurrentTranslation =
     translationSource !== "" && translationSource === translationSourceQuery;
@@ -113,7 +165,8 @@ export default function App() {
     if (
       !logic.isEnglishTranslationEnabled ||
       !isWebEngineSelected ||
-      /^\d/.test(source) ||
+      /^(?:R\$\s*|\$\s*)\d/i.test(source) ||
+      /^[\d.,]/.test(source) ||
       !source
     ) {
       setTranslatedText("");
@@ -143,7 +196,7 @@ export default function App() {
       try {
         const url = new URL("https://api.mymemory.translated.net/get");
         url.searchParams.set("q", source);
-        url.searchParams.set("langpair", "pt|en");
+        url.searchParams.set("langpair", translationDirection);
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) {
           throw new Error(`Translation request failed (${response.status})`);
@@ -185,7 +238,90 @@ export default function App() {
     logic.isEnglishTranslationEnabled,
     logic.searchQuery,
     isWebEngineSelected,
+    translationDirection,
   ]);
+
+  React.useEffect(() => {
+    if (brlAmount === null || !Number.isFinite(brlAmount)) {
+      setIsCurrencyLoading(false);
+      setCurrencyError("");
+      return;
+    }
+
+    if (currencyRatesCache.current) {
+      setCurrencyRates(currencyRatesCache.current);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+    const timeout = window.setTimeout(async () => {
+      setIsCurrencyLoading(true);
+      setCurrencyError("");
+      try {
+        const response = await fetch("https://open.er-api.com/v6/latest/BRL", {
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Currency request failed (${response.status})`);
+        }
+
+        const data = (await response.json()) as {
+          result?: unknown;
+          time_last_update_utc?: unknown;
+          rates?: Record<string, unknown>;
+        };
+        const eur = data.rates?.EUR;
+        const gbp = data.rates?.GBP;
+        const usd = data.rates?.USD;
+        if (
+          data.result !== "success" ||
+          typeof usd !== "number" ||
+          typeof eur !== "number" ||
+          typeof gbp !== "number" ||
+          typeof data.time_last_update_utc !== "string"
+        ) {
+          throw new Error("Currency response did not contain valid rates");
+        }
+
+        const result: CurrencyRates = {
+          rates: { USD: usd, EUR: eur, GBP: gbp },
+          updatedAt: data.time_last_update_utc,
+        };
+        if (cancelled) return;
+        currencyRatesCache.current = result;
+        setCurrencyRates(result);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Não foi possível consultar a cotação das moedas.", error);
+        setCurrencyError("Não foi possível carregar as cotações.");
+      } finally {
+        if (!cancelled) setIsCurrencyLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [brlAmount]);
+
+  const appendMathToken = (token: string) => {
+    const input = logic.searchInputRef.current;
+    const start = input?.selectionStart ?? logic.searchQuery.length;
+    const end = input?.selectionEnd ?? logic.searchQuery.length;
+    const addition = ["+", "-", "×", "÷", "^"].includes(token)
+      ? ` ${token} `
+      : token;
+    const nextQuery =
+      logic.searchQuery.slice(0, start) + addition + logic.searchQuery.slice(end);
+    logic.setSearchQuery(nextQuery);
+    window.requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + addition.length, start + addition.length);
+    });
+  };
 
   const searchWithTranslation = () => {
     if (!hasCurrentTranslation || !translatedText) return;
@@ -373,10 +509,10 @@ export default function App() {
                                     className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[0.76rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
                                   >
                                     <span className="min-w-0">
-                                      <span className="block">Tradução Inglês</span>
+                                      <span className="block">Tradução automática</span>
                                       <span className="block text-[0.66rem] opacity-55">
                                         {logic.isEnglishTranslationEnabled
-                                          ? "Ativado"
+                                          ? "Português ↔ inglês"
                                           : "Desativado"}
                                       </span>
                                     </span>
@@ -792,10 +928,99 @@ export default function App() {
             </div>
 
             <AnimatePresence>
+              {showMathHelpers && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -4, height: 0 }}
+                  className={`mt-2 flex w-[90%] flex-wrap items-center justify-center gap-2 sm:w-[85%] ${tc.buttonText}`}
+                  aria-label="Operações matemáticas disponíveis"
+                >
+                  <span className="basis-full text-center text-sm opacity-70">Operações matemáticas</span>
+                  {[
+                    ["+", "Somar"],
+                    ["−", "Subtrair"],
+                    ["×", "Multiplicar"],
+                    ["÷", "Dividir"],
+                    ["%", "Porcentagem"],
+                    ["(", "Abrir parêntese"],
+                    [")", "Fechar parêntese"],
+                    ["^", "Elevar"],
+                    [",", "Decimal"],
+                  ].map(([token, label]) => (
+                    <button
+                      key={token}
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => appendMathToken(token === "−" ? "-" : token === "÷" ? "÷" : token)}
+                      title={label}
+                      aria-label={label}
+                      className={`h-10 min-w-10 rounded-lg border px-3 text-base font-semibold transition-colors ${tc.searchBoxBorder} ${tc.buttonHoverBg} ${tc.buttonHoverText}`}
+                    >
+                      {token}
+                    </button>
+                  ))}
+                  {translationSourceQuery.includes("(") && (
+                    <span className="basis-full text-center text-sm">
+                      {renderMathExpression(translationSourceQuery)}
+                    </span>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {brlAmount !== null && isWebEngineSelected && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8, scale: 0.98, height: 0 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, height: "auto" }}
+                  exit={{ opacity: 0, y: -6, scale: 0.99, height: 0 }}
+                  className={`mt-2 w-[90%] self-center rounded-xl border px-3 py-2 sm:w-[85%] ${tc.searchBoxBg} ${tc.searchBoxBorder}`}
+                  aria-live="polite"
+                >
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                    {(["BRL", "USD", "EUR", "GBP"] as const).map((currency) => {
+                      const amount = currency === "BRL"
+                        ? brlAmount
+                        : currencyRates
+                          ? brlAmount * currencyRates.rates[currency]
+                          : null;
+                      return (
+                        <div key={currency} className="min-w-0">
+                          <span className={`block text-[0.65rem] uppercase tracking-wide ${tc.buttonText}`}>
+                            {currency}
+                          </span>
+                          <strong className={`block truncate text-sm ${tc.text}`}>
+                            {amount === null
+                              ? "—"
+                              : new Intl.NumberFormat("pt-BR", {
+                                  style: "currency",
+                                  currency,
+                                }).format(amount)}
+                          </strong>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className={`mt-2 text-[0.65rem] ${tc.buttonText}`} role="status">
+                    {isCurrencyLoading
+                      ? "Consultando cotação..."
+                      : currencyError
+                        ? currencyError
+                        : currencyRates
+                          ? `Última atualização da fonte: ${new Date(currencyRates.updatedAt).toLocaleString("pt-BR")}`
+                          : ""}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence>
               {(showMathResult ||
                 (logic.isEnglishTranslationEnabled &&
                   !startsWithNumber &&
-                  !isMathExpression)) &&
+                  !isMathExpression &&
+                  brlAmount === null)) &&
                 isWebEngineSelected &&
                 translationSourceQuery && (
                   <motion.div
@@ -843,7 +1068,7 @@ export default function App() {
                               ) : (
                                 <div className="flex flex-wrap items-baseline gap-2 text-sm">
                                   <span className={tc.buttonText}>
-                                    {translationSourceQuery} =
+                                    {renderMathExpression(translationSourceQuery)} =
                                   </span>
                                   <strong className={`text-base ${tc.text}`}>
                                     {mathResult.toLocaleString("pt-BR", {
@@ -867,14 +1092,19 @@ export default function App() {
                                 {translationError}
                               </span>
                             ) : hasCurrentTranslation ? (
-                              <button
-                                type="button"
-                                onClick={searchWithTranslation}
-                                title="Pesquisar usando a tradução"
-                                className={`block w-full whitespace-normal break-words text-left text-sm transition-opacity hover:opacity-70 ${tc.text}`}
-                              >
-                                {translatedText}
-                              </button>
+                              <div>
+                                <span className={`mb-1 block text-[0.65rem] uppercase tracking-wide ${tc.buttonText}`}>
+                                  Tradução para {translationDirection === "en|pt" ? "português" : "inglês"}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={searchWithTranslation}
+                                  title="Pesquisar usando a tradução"
+                                  className={`block w-full whitespace-normal break-words text-left text-sm transition-opacity hover:opacity-70 ${tc.text}`}
+                                >
+                                  {translatedText}
+                                </button>
+                              </div>
                             ) : (
                               <span className={`text-sm ${tc.buttonText}`}>
                                 Preparando tradução...

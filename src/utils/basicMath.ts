@@ -3,7 +3,7 @@ const tokenize = (expression: string): string[] | null => {
     .replace(/[×xX]/g, "*")
     .replace(/÷/g, "/")
     .replace(/,/g, ".");
-  const tokens = normalized.match(/\d*\.?\d+|[+\-*/()]|\s+/g);
+  const tokens = normalized.match(/(?:\d+(?:\.\d*)?|\.\d+)|[+\-*/^()%]|\s+/g);
 
   if (!tokens || tokens.join("").replace(/\s/g, "") !== normalized.replace(/\s/g, "")) {
     return null;
@@ -102,12 +102,6 @@ export const calculateBasicMath = (expression: string): number | null => {
   let position = 0;
   const parsePrimary = (): number | null => {
     const token = tokens[position];
-    if (token === "+" || token === "-") {
-      position += 1;
-      const value = parsePrimary();
-      return value === null ? null : token === "-" ? -value : value;
-    }
-
     if (token === "(") {
       position += 1;
       const value = parseAdditive();
@@ -116,20 +110,51 @@ export const calculateBasicMath = (expression: string): number | null => {
       return value;
     }
 
-    if (!token || !/^\d*\.?\d+$/.test(token)) return null;
+    if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) return null;
     position += 1;
     const value = Number(token);
     return Number.isFinite(value) ? value : null;
   };
 
-  const parseMultiplicative = (): number | null => {
+  const parsePostfix = (): number | null => {
     let value = parsePrimary();
+    if (value === null) return null;
+    while (tokens[position] === "%") {
+      position += 1;
+      value /= 100;
+    }
+    return value;
+  };
+
+  const parsePower = (): number | null => {
+    const value = parsePostfix();
+    if (value === null) return null;
+    if (tokens[position] !== "^") return value;
+    position += 1;
+    const exponent = parseUnary();
+    if (exponent === null) return null;
+    const result = value ** exponent;
+    return Number.isFinite(result) ? result : null;
+  };
+
+  const parseUnary = (): number | null => {
+    const token = tokens[position];
+    if (token === "+" || token === "-") {
+      position += 1;
+      const value = parseUnary();
+      return value === null ? null : token === "-" ? -value : value;
+    }
+    return parsePower();
+  };
+
+  const parseMultiplicative = (): number | null => {
+    let value = parseUnary();
     if (value === null) return null;
 
     while (tokens[position] === "*" || tokens[position] === "/") {
       const operator = tokens[position];
       position += 1;
-      const right = parsePrimary();
+      const right = parseUnary();
       if (right === null || (operator === "/" && right === 0)) return null;
       value = operator === "*" ? value * right : value / right;
       if (!Number.isFinite(value)) return null;
@@ -165,7 +190,7 @@ export const describeBasicMathInEnglish = (
 
   const words: string[] = [];
   for (const token of tokens) {
-    if (/^\d*\.?\d+$/.test(token)) {
+    if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
       words.push(numberInEnglish(Number(token)));
     } else if (token === "+") {
       words.push("plus");
@@ -175,6 +200,10 @@ export const describeBasicMathInEnglish = (
       words.push("times");
     } else if (token === "/") {
       words.push("divided by");
+    } else if (token === "^") {
+      words.push("to the power of");
+    } else if (token === "%") {
+      words.push("percent");
     } else if (token === "(") {
       words.push("open parenthesis");
     } else if (token === ")") {
@@ -186,5 +215,5 @@ export const describeBasicMathInEnglish = (
 };
 
 export const looksLikeMathExpression = (expression: string): boolean =>
-  /[+\-*/×÷]|\d\s*[xX]\s*\d/.test(expression) &&
-  /^[\d\s.,()+\-*/×÷xX]+$/.test(expression);
+  /[+\-*/^%×÷]|\d\s*[xX]\s*\d/.test(expression) &&
+  /^[\d\s.,()+\-*/^%×÷xX]+$/.test(expression);
