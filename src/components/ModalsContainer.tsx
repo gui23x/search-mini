@@ -1,8 +1,86 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Download, Upload } from "lucide-react";
+import {
+  BookOpen,
+  Database,
+  Download,
+  Globe,
+  Layout,
+  Music2,
+  Palette,
+  StickyNote,
+  Upload,
+  X,
+} from "lucide-react";
 import { WorkspaceCard, WorkspaceCardFormData } from "../types";
 import { ThemePreference } from "../constants/themeClasses";
+
+const quickGuideSections = [
+  {
+    title: "Web",
+    icon: Globe,
+    description:
+      "Pesquise na web usando Google, DuckDuckGo, Brave ou Bing. Escolha o buscador no submenu Web.",
+    tips: [
+      "Ative Tradução automática para traduzir consultas entre português e inglês.",
+      "Digite operações como 12 × (3 + 2) para ver o resultado enquanto escreve.",
+      "Digite um valor como R$ 25 ou $ 25 para consultar a conversão em dólares, euros e libras.",
+    ],
+  },
+  {
+    title: "Música",
+    icon: Music2,
+    description:
+      "Monte uma playlist com links de vídeos ou músicas do YouTube. Cole uma URL na barra e pressione Enter ou o botão +.",
+    tips: [
+      "Controle a reprodução, avance faixas, altere a ordem arrastando e use repetição ou modo aleatório.",
+      "Para vídeos com várias músicas, adicione capítulos a partir da descrição e toque em um capítulo para pular até ele.",
+      "Nas configurações, ative o mini player em segundo plano e escolha sua visualização.",
+    ],
+  },
+  {
+    title: "Workspace",
+    icon: Layout,
+    description:
+      "Crie uma página inicial com cartões para seus sites favoritos. Digite add: Nome do favorito na barra de busca.",
+    tips: [
+      "Abra um cartão para visitar o site; use o ícone de configurações para editar nome, endereço, ícone e imagem.",
+      "Ative Funcionar como Busca nas configurações para encaminhar outras consultas ao seu buscador web preferido.",
+      "O modo monocromático pode ser ligado nas configurações do Workspace.",
+    ],
+  },
+  {
+    title: "Notas",
+    icon: StickyNote,
+    description:
+      "Crie notas pelo botão + e edite títulos e textos diretamente nos cartões.",
+    tips: [
+      "Arraste pela alça do cartão para reorganizar suas notas.",
+      "Nas configurações, escolha entre pesquisar títulos ou encaminhar a busca para a web, além de ajustar o tamanho dos campos.",
+      "Comece uma linha com - e espaço para transformá-la em um marcador de tarefa.",
+    ],
+  },
+  {
+    title: "Aparência",
+    icon: Palette,
+    description:
+      "Escolha Sistema, Claro, Escuro, Preto ou Pastel no submenu Tema. A preferência fica salva neste navegador.",
+    tips: [
+      "Sistema acompanha a aparência configurada no seu dispositivo.",
+      "Algumas sessões, como Workspace e Música, têm opções extras no painel de configurações.",
+    ],
+  },
+  {
+    title: "Seus dados",
+    icon: Database,
+    description:
+      "Suas preferências, playlist, cartões e notas ficam salvos neste navegador.",
+    tips: [
+      "Abra Data → Exportar para baixar ou copiar um backup JSON.",
+      "Use Data → Importar para restaurar um backup neste dispositivo.",
+    ],
+  },
+] as const;
 
 interface ModalsContainerProps {
   tc: any;
@@ -17,6 +95,8 @@ interface ModalsContainerProps {
   exportDataModalOpen: boolean;
   setExportDataModalOpen: (val: boolean) => void;
   exportDataJson: string;
+  quickGuideOpen: boolean;
+  setQuickGuideOpen: (val: boolean) => void;
 }
 
 /**
@@ -35,8 +115,22 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
   exportDataModalOpen,
   setExportDataModalOpen,
   exportDataJson,
+  quickGuideOpen,
+  setQuickGuideOpen,
 }) => {
   const [imageUploadError, setImageUploadError] = useState("");
+
+  React.useEffect(() => {
+    if (!quickGuideOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQuickGuideOpen(false);
+    };
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [quickGuideOpen, setQuickGuideOpen]);
+
   const handleImageFileChange = (
     event: React.ChangeEvent<HTMLInputElement>,
     field: "image" | "imageLight" | "imageDark",
@@ -98,6 +192,94 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
 
   return (
     <>
+      <AnimatePresence>
+        {quickGuideOpen && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6">
+            <motion.button
+              type="button"
+              aria-label="Fechar guia"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 cursor-default bg-black/65 backdrop-blur-sm"
+              onClick={() => setQuickGuideOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="quick-guide-title"
+              aria-describedby="quick-guide-description"
+              className={`relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border shadow-2xl ${tc.menuBg} ${tc.menuBorder}`}
+            >
+              <header className={`flex items-start justify-between gap-4 border-b p-5 sm:p-7 ${tc.settingsDivider}`}>
+                <div>
+                  <div className={`mb-2 flex items-center gap-2 text-xs font-medium ${tc.settingsLabelText}`}>
+                    <BookOpen aria-hidden="true" className="h-4 w-4" />
+                    Guia rápido
+                  </div>
+                  <h2 id="quick-guide-title" className={`text-xl font-bold sm:text-2xl ${tc.text}`}>
+                    Conheça o Search Mini
+                  </h2>
+                  <p id="quick-guide-description" className={`mt-2 max-w-2xl text-sm leading-6 ${tc.buttonText}`}>
+                    Um espaço para pesquisar, ouvir música, guardar seus sites favoritos e organizar ideias.
+                    Escolha uma sessão no menu ao lado da busca e explore os recursos:
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setQuickGuideOpen(false)}
+                  aria-label="Fechar guia"
+                  className={`shrink-0 rounded-xl p-2 transition-colors ${tc.buttonText} ${tc.buttonHoverBg}`}
+                >
+                  <X aria-hidden="true" className="h-5 w-5" />
+                </button>
+              </header>
+
+              <div className="overflow-y-auto p-4 sm:p-6">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {quickGuideSections.map(({ title, icon: Icon, description, tips }) => (
+                    <article
+                      key={title}
+                      aria-labelledby={`quick-guide-${title.toLowerCase().replace(/\s+/g, "-")}`}
+                      className={`rounded-2xl border p-4 sm:p-5 ${tc.videoCardBg} ${tc.videoCardBorder}`}
+                    >
+                      <div className="mb-3 flex items-center gap-2.5">
+                        <span className={`rounded-xl p-2 ${tc.settingsButtonBg} ${tc.text}`}>
+                          <Icon aria-hidden="true" className="h-4 w-4" />
+                        </span>
+                        <h3
+                          id={`quick-guide-${title.toLowerCase().replace(/\s+/g, "-")}`}
+                          className={`text-sm font-semibold ${tc.text}`}
+                        >
+                          {title}
+                        </h3>
+                      </div>
+                      <p className={`text-xs leading-5 ${tc.buttonText}`}>{description}</p>
+                      <ul className={`mt-3 space-y-2 border-t pt-3 text-xs leading-5 ${tc.settingsDivider} ${tc.buttonText}`}>
+                        {tips.map((tip) => (
+                          <li key={tip} className="flex gap-2">
+                            <span aria-hidden="true" className={`mt-2 h-1 w-1 shrink-0 rounded-full ${tc.text} bg-current`} />
+                            <span>{tip}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+                <p className={`mt-4 text-center text-[11px] ${tc.settingsLabelText}`}>
+                  Dica: seus dados ficam neste navegador. Exporte um backup em Data para guardá-los ou transferi-los.
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {workspaceModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">

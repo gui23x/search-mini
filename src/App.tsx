@@ -8,6 +8,7 @@ import {
   Code2,
   Database,
   Download,
+  BookOpen,
   Github,
   Globe,
   Instagram,
@@ -81,6 +82,7 @@ export default function App() {
   const logic = useAppLogic();
   const tc = themeClasses[logic.currentAppliedTheme];
   const [isCreditsSubmenuOpen, setIsCreditsSubmenuOpen] = React.useState(false);
+  const [isQuickGuideOpen, setIsQuickGuideOpen] = React.useState(false);
   const [showNotesLimitAlert, setShowNotesLimitAlert] = React.useState(false);
   const [translatedText, setTranslatedText] = React.useState("");
   const [translationSource, setTranslationSource] = React.useState("");
@@ -726,6 +728,25 @@ export default function App() {
                         <div
                           className={`my-2 border-t ${tc.settingsDivider}`}
                         />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsQuickGuideOpen(true);
+                            logic.setIsMenuOpen(false);
+                            logic.setIsSubmenuOpen(false);
+                            logic.setIsThemeSubmenuOpen(false);
+                            logic.setIsDataSubmenuOpen(false);
+                            setIsCreditsSubmenuOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[0.8rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
+                        >
+                          <BookOpen className="h-[17px] w-[17px] opacity-70" />
+                          Guia
+                        </button>
+                        <div
+                          className={`my-2 border-t ${tc.settingsDivider}`}
+                        />
                         <div
                           className="relative"
                           onMouseEnter={() => {
@@ -1267,6 +1288,8 @@ export default function App() {
         exportDataModalOpen={logic.exportDataModalOpen}
         setExportDataModalOpen={logic.setExportDataModalOpen}
         exportDataJson={logic.exportDataJson}
+        quickGuideOpen={isQuickGuideOpen}
+        setQuickGuideOpen={setIsQuickGuideOpen}
       />
 
       <style>{`
