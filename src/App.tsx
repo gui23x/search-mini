@@ -389,7 +389,7 @@ export default function App() {
       >
         <motion.div
           layout
-          className={`w-full flex justify-center z-50 ${logic.activeEngineId === "workspace" || logic.activeEngineId === "music" || logic.activeEngineId === "notes" ? "mt-12 sm:mt-20 mb-8" : "mt-[45vh] -translate-y-1/2 mb-0"}`}
+          className={`w-full flex justify-center ${logic.musicBackgroundEnabled && logic.activeEngineId !== "music" ? "z-[90]" : "z-50"} ${logic.activeEngineId === "workspace" || logic.activeEngineId === "music" || logic.activeEngineId === "notes" ? "mt-12 sm:mt-20 mb-8" : "mt-[45vh] -translate-y-1/2 mb-0"}`}
         >
           <motion.div
             layout
