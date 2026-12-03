@@ -35,6 +35,7 @@ const quickGuideSections = [
     tips: [
       "Controle a reprodução, avance faixas, altere a ordem arrastando e use repetição ou modo aleatório.",
       "Para vídeos com várias músicas, adicione capítulos a partir da descrição e toque em um capítulo para pular até ele.",
+      "Marque as caixas dos capítulos que deseja juntar e clique em Criar corte. Ele vira uma faixa própria na playlist e funciona com repetição e modo aleatório.",
       "Nas configurações, ative o mini player em segundo plano e escolha sua visualização.",
     ],
   },

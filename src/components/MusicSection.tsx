@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
   ChevronUp,
+  Check,
   Eye,
   EyeOff,
   ExternalLink,
@@ -12,13 +13,14 @@ import {
   Play,
   Repeat,
   Repeat1,
+  Scissors,
   Shuffle,
   SkipBack,
   SkipForward,
   Trash2,
   X,
 } from "lucide-react";
-import { MusicChapter, MusicTrack, MusicVisualizationMode } from "../types";
+import { MusicChapter, MusicTrack, MusicTrackSegment, MusicVisualizationMode } from "../types";
 import { MusicVisualization } from "./MusicVisualization";
 
 interface MusicSectionProps {
@@ -33,9 +35,9 @@ interface MusicSectionProps {
 }
 
 interface YouTubePlayer {
-  cueVideoById: (videoId: string) => void;
+  cueVideoById: (videoId: string, startSeconds?: number) => void;
   destroy: () => void;
-  loadVideoById: (videoId: string) => void;
+  loadVideoById: (videoId: string, startSeconds?: number) => void;
   pauseVideo: () => void;
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
@@ -168,12 +170,21 @@ const MusicTrackCard: React.FC<{
       aria-current={active ? "true" : undefined}
       aria-pressed={selectionMode ? isSelected : undefined}
     >
-      <img
-        src={`https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`}
-        alt=""
-        className="h-14 w-20 flex-shrink-0 rounded-lg object-cover"
-        referrerPolicy="no-referrer"
-      />
+      <span className="relative h-14 w-20 flex-shrink-0 overflow-hidden rounded-lg">
+        <img
+          src={`https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`}
+          alt=""
+          className="h-full w-full object-cover"
+          referrerPolicy="no-referrer"
+        />
+        {track.coverHue !== undefined && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{ backgroundColor: `hsla(${track.coverHue}, 80%, 55%, 0.38)` }}
+          />
+        )}
+      </span>
       <span className="min-w-0">
         <span className={`block truncate text-sm font-semibold ${tc.text}`}>
           {track.title}
@@ -237,13 +248,16 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
   const [playerReady, setPlayerReady] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [isChapterEditorOpen, setIsChapterEditorOpen] = useState(false);
   const [chapterDescription, setChapterDescription] = useState("");
   const [chapterError, setChapterError] = useState("");
+  const [selectedChapterTimes, setSelectedChapterTimes] = useState<number[]>([]);
   const playerHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const chaptersScrollRef = useRef<HTMLDivElement>(null);
   const activeChapterRef = useRef<HTMLButtonElement>(null);
+  const activeSegmentIndexRef = useRef(0);
   const draggedTrackIdRef = useRef<string | null>(null);
   const [dropTargetTrackId, setDropTargetTrackId] = useState<string | null>(null);
   const latestStateRef = useRef({
@@ -258,6 +272,7 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
     [tracks, currentTrackId],
   );
+  const cutSegments = currentTrack?.cutSegments;
 
   latestStateRef.current = {
     tracks,
@@ -265,6 +280,47 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
     repeatMode,
     isShuffleOn,
     isPlaying,
+  };
+
+  const advanceAfterTrackEnd = (target: YouTubePlayer, endedTrackId: string) => {
+    const { tracks: savedTracks, currentTrackId: selectedId, repeatMode: mode, isShuffleOn: shuffle } =
+      latestStateRef.current;
+    if (selectedId !== endedTrackId) return;
+
+    const selectedIndex = savedTracks.findIndex((track) => track.id === selectedId);
+    const endedTrack = savedTracks[selectedIndex];
+    if (mode === "one" && endedTrack) {
+      activeSegmentIndexRef.current = 0;
+      setCurrentSegmentIndex(0);
+      target.seekTo(endedTrack.cutSegments?.[0]?.time ?? 0, true);
+      target.playVideo();
+      return;
+    }
+    if (selectedIndex < 0 || savedTracks.length < 2) {
+      target.pauseVideo();
+      setIsPlaying(false);
+      return;
+    }
+
+    let nextIndex = selectedIndex + 1;
+    if (shuffle) {
+      const choices = savedTracks
+        .map((_, index) => index)
+        .filter((index) => index !== selectedIndex);
+      nextIndex = choices[Math.floor(Math.random() * choices.length)];
+    } else if (nextIndex >= savedTracks.length) {
+      if (mode !== "all") {
+        target.pauseVideo();
+        setIsPlaying(false);
+        return;
+      }
+      nextIndex = 0;
+    }
+
+    activeSegmentIndexRef.current = 0;
+    setCurrentSegmentIndex(0);
+    setCurrentTrackId(savedTracks[nextIndex].id);
+    setIsPlaying(true);
   };
 
   useEffect(() => {
@@ -291,8 +347,9 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
                 latestStateRef.current;
               const selectedTrack = savedTracks.find((track) => track.id === selectedId);
               if (!selectedTrack) return;
-              if (shouldPlay) target.loadVideoById(selectedTrack.videoId);
-              else target.cueVideoById(selectedTrack.videoId);
+              const startTime = selectedTrack.cutSegments?.[0]?.time ?? 0;
+              if (shouldPlay) target.loadVideoById(selectedTrack.videoId, startTime);
+              else target.cueVideoById(selectedTrack.videoId, startTime);
             },
             onStateChange: ({ data, target }) => {
               if (!window.YT) return;
@@ -301,7 +358,8 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
                 setPlayerMessage("");
                 const title = target.getVideoData().title;
                 const playingId = latestStateRef.current.currentTrackId;
-                if (title && playingId) {
+                const playingTrack = latestStateRef.current.tracks.find((track) => track.id === playingId);
+                if (title && playingId && !playingTrack?.cutSegments) {
                   setTracks((previousTracks) => {
                     if (previousTracks.find((track) => track.id === playingId)?.title === title) {
                       return previousTracks;
@@ -314,34 +372,8 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
               } else if (data === window.YT.PlayerState.PAUSED) {
                 setIsPlaying(false);
               } else if (data === window.YT.PlayerState.ENDED) {
-                const { tracks: savedTracks, currentTrackId: selectedId, repeatMode: mode, isShuffleOn: shuffle } =
-                  latestStateRef.current;
-                const selectedIndex = savedTracks.findIndex((track) => track.id === selectedId);
-                const endedTrack = savedTracks[selectedIndex];
-                if (mode === "one" && endedTrack) {
-                  target.seekTo(0, true);
-                  target.playVideo();
-                  return;
-                }
-                if (selectedIndex < 0 || savedTracks.length < 2) {
-                  setIsPlaying(false);
-                  return;
-                }
-                let nextIndex = selectedIndex + 1;
-                if (shuffle) {
-                  const choices = savedTracks
-                    .map((_, index) => index)
-                    .filter((index) => index !== selectedIndex);
-                  nextIndex = choices[Math.floor(Math.random() * choices.length)];
-                } else if (nextIndex >= savedTracks.length) {
-                  if (mode !== "all") {
-                    setIsPlaying(false);
-                    return;
-                  }
-                  nextIndex = 0;
-                }
-                setCurrentTrackId(savedTracks[nextIndex].id);
-                setIsPlaying(true);
+                const selectedId = latestStateRef.current.currentTrackId;
+                if (selectedId) advanceAfterTrackEnd(target, selectedId);
               }
             },
             onError: ({ data }) => {
@@ -380,11 +412,30 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
       const videoTime = player.getCurrentTime();
       if (Number.isFinite(videoDuration)) setDuration(videoDuration);
       if (Number.isFinite(videoTime)) setCurrentTime(videoTime);
+
+      const activeTrack = latestStateRef.current.tracks.find(
+        (track) => track.id === latestStateRef.current.currentTrackId,
+      );
+      const segments = activeTrack?.cutSegments;
+      const segmentIndex = activeSegmentIndexRef.current;
+      const segment = segments?.[segmentIndex];
+      if (!segment || !Number.isFinite(videoTime)) return;
+      const segmentEnd = segment.end ?? segments?.[segmentIndex + 1]?.time ?? videoDuration;
+      if (segmentEnd <= segment.time || videoTime < segmentEnd - 0.15) return;
+
+      const nextSegment = segments?.[segmentIndex + 1];
+      if (nextSegment) {
+        activeSegmentIndexRef.current = segmentIndex + 1;
+        setCurrentSegmentIndex(segmentIndex + 1);
+        player.seekTo(nextSegment.time, true);
+      } else if (segmentEnd < videoDuration - 0.3 && activeTrack) {
+        advanceAfterTrackEnd(player, activeTrack.id);
+      }
     };
     updateProgress();
     const intervalId = window.setInterval(updateProgress, isPlaying ? 500 : 1500);
     return () => window.clearInterval(intervalId);
-  }, [playerReady, isPlaying, currentTrack?.videoId]);
+  }, [playerReady, isPlaying, currentTrack?.id]);
 
   useEffect(() => {
     if (!tracks.some((track) => track.id === currentTrackId)) {
@@ -395,6 +446,10 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
       selectedIds.filter((id) => tracks.some((track) => track.id === id)),
     );
   }, [currentTrackId, tracks]);
+
+  useEffect(() => {
+    setSelectedChapterTimes([]);
+  }, [currentTrackId]);
 
   useEffect(() => {
     if (currentTrackId) localStorage.setItem("currentMusicTrackId", currentTrackId);
@@ -409,15 +464,22 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
     if (!playerRef.current || !currentTrack) return;
     setCurrentTime(0);
     setDuration(0);
-    if (isPlaying) playerRef.current.loadVideoById(currentTrack.videoId);
-    else playerRef.current.cueVideoById(currentTrack.videoId);
-  }, [currentTrack?.videoId]);
+    activeSegmentIndexRef.current = 0;
+    setCurrentSegmentIndex(0);
+    const startTime = currentTrack.cutSegments?.[0]?.time ?? 0;
+    if (isPlaying) playerRef.current.loadVideoById(currentTrack.videoId, startTime);
+    else playerRef.current.cueVideoById(currentTrack.videoId, startTime);
+  }, [currentTrack?.id]);
 
   const selectTrack = (track: MusicTrack) => {
+    activeSegmentIndexRef.current = 0;
+    setCurrentSegmentIndex(0);
+    if (track.id === currentTrackId) {
+      playerRef.current?.loadVideoById(track.videoId, track.cutSegments?.[0]?.time ?? 0);
+    }
     setCurrentTrackId(track.id);
     setIsPlaying(true);
     setPlayerMessage("");
-    playerRef.current?.loadVideoById(track.videoId);
   };
 
   const handleTogglePlay = () => {
@@ -456,6 +518,62 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
     null,
   );
   const chapters = currentTrack?.chapters ?? [];
+  const selectedChapters = chapters.filter((chapter) =>
+    selectedChapterTimes.includes(chapter.time),
+  );
+  const cutDuration = cutSegments?.reduce((total, segment, index) => {
+    const end = segment.end ?? cutSegments[index + 1]?.time ?? duration;
+    return total + Math.max(0, end - segment.time);
+  }, 0);
+  const playbackDuration = cutSegments ? cutDuration ?? 0 : duration;
+  const playbackPosition = cutSegments
+    ? cutSegments.slice(0, currentSegmentIndex).reduce((total, segment, index) => {
+      const end = segment.end ?? cutSegments[index + 1]?.time ?? duration;
+      return total + Math.max(0, end - segment.time);
+    }, 0) + Math.max(0, currentTime - (cutSegments[currentSegmentIndex]?.time ?? 0))
+    : currentTime;
+  const seekToPlaybackPosition = (seconds: number) => {
+    if (!cutSegments) {
+      seekTo(seconds);
+      return;
+    }
+    let remaining = seconds;
+    for (let index = 0; index < cutSegments.length; index += 1) {
+      const segment = cutSegments[index];
+      const end = segment.end ?? cutSegments[index + 1]?.time ?? duration;
+      const segmentDuration = Math.max(0, end - segment.time);
+      if (remaining <= segmentDuration || index === cutSegments.length - 1) {
+        activeSegmentIndexRef.current = index;
+        setCurrentSegmentIndex(index);
+        seekTo(segment.time + Math.min(remaining, segmentDuration));
+        return;
+      }
+      remaining -= segmentDuration;
+    }
+  };
+
+  const createMusicCut = () => {
+    if (!currentTrack || selectedChapters.length === 0) return;
+    const cutTrackSegments: MusicTrackSegment[] = selectedChapters.map((chapter) => {
+      const chapterIndex = chapters.findIndex((item) => item.time === chapter.time);
+      const end = chapters[chapterIndex + 1]?.time ?? (duration > chapter.time ? duration : undefined);
+      return { title: chapter.title, time: chapter.time, end };
+    });
+    const cutTrack: MusicTrack = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      videoId: currentTrack.videoId,
+      title: selectedChapters.length === 1
+        ? `Corte: ${selectedChapters[0].title}`
+        : `Corte: ${selectedChapters.map((chapter) => chapter.title).join(" + ")}`,
+      url: currentTrack.url,
+      cutSegments: cutTrackSegments,
+      coverHue: Math.floor(Math.random() * 360),
+    };
+    setTracks((previousTracks) => [...previousTracks, cutTrack]);
+    setSelectedChapterTimes([]);
+    setIsPlaylistVisible(true);
+  };
+
   useEffect(() => {
     const scrollContainer = chaptersScrollRef.current;
     const activeChapterElement = activeChapterRef.current;
@@ -627,6 +745,13 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
                   className="absolute inset-0 h-full w-full object-cover"
                   referrerPolicy="no-referrer"
                 />
+                {currentTrack.coverHue !== undefined && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{ backgroundColor: `hsla(${currentTrack.coverHue}, 80%, 55%, 0.38)` }}
+                  />
+                )}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 <a
                   href={`https://www.youtube.com/watch?v=${currentTrack.videoId}`}
@@ -660,22 +785,22 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
           <div className="mt-6 border-t border-current/10 pt-5">
             <div className="flex items-center gap-3">
               <span className={`w-11 text-right text-xs tabular-nums ${tc.videoMetaText}`}>
-                {formatTime(currentTime)}
+                {formatTime(playbackPosition)}
               </span>
               <input
                 type="range"
                 min={0}
-                max={duration || 0}
+                max={playbackDuration}
                 step={1}
-                value={Math.min(currentTime, duration || currentTime)}
-                onChange={(event) => seekTo(Number(event.target.value))}
-                disabled={!playerReady || duration <= 0}
+                value={Math.min(playbackPosition, playbackDuration || playbackPosition)}
+                onChange={(event) => seekToPlaybackPosition(Number(event.target.value))}
+                disabled={!playerReady || playbackDuration <= 0}
                 aria-label="Progresso da música"
-                aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
+                aria-valuetext={`${formatTime(playbackPosition)} de ${formatTime(playbackDuration)}`}
                 className={`h-1.5 min-w-0 flex-1 cursor-pointer accent-current disabled:cursor-not-allowed disabled:opacity-40 ${tc.text}`}
               />
               <span className={`w-11 text-xs tabular-nums ${tc.videoMetaText}`}>
-                {formatTime(duration)}
+                {formatTime(playbackDuration)}
               </span>
             </div>
             {chapters.length > 0 && (
@@ -726,22 +851,47 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
                 >
                   <div className="grid h-20 gap-2" style={chapterTimelineStyle}>
                     {chapters.map((chapter) => (
+                    <div key={`${chapter.time}-${chapter.title}`} className="relative min-w-0">
                     <button
-                      key={`${chapter.time}-${chapter.title}`}
                       ref={activeChapter?.time === chapter.time ? activeChapterRef : undefined}
                       type="button"
                       onClick={() => seekTo(chapter.time)}
                       aria-current={activeChapter?.time === chapter.time ? "true" : undefined}
                       title={`${formatTime(chapter.time)} — ${chapter.title}`}
                       aria-label={`Pular para ${chapter.title}, em ${formatTime(chapter.time)}`}
-                      className={`flex min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-4 text-left text-sm transition-colors ${activeChapter?.time === chapter.time ? `bg-black/10 ${tc.channelCardSelectedBorder} ${tc.text}` : `${tc.videoCardBg} ${tc.videoCardBorder} ${tc.buttonText} ${tc.buttonHoverBg}`}`}
+                      className={`flex h-full w-full min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-4 pr-10 text-left text-sm transition-colors ${selectedChapterTimes.includes(chapter.time) ? `bg-black/10 ${tc.channelCardSelectedBorder} ${tc.text}` : activeChapter?.time === chapter.time ? `bg-black/10 ${tc.channelCardSelectedBorder} ${tc.text}` : `${tc.videoCardBg} ${tc.videoCardBorder} ${tc.buttonText} ${tc.buttonHoverBg}`}`}
                     >
                       <span className="truncate text-xs opacity-60">{formatTime(chapter.time)}</span>
                       <span className="line-clamp-2 font-medium">{chapter.title}</span>
                     </button>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={selectedChapterTimes.includes(chapter.time)}
+                      onClick={() => setSelectedChapterTimes((selectedTimes) =>
+                        selectedTimes.includes(chapter.time)
+                          ? selectedTimes.filter((time) => time !== chapter.time)
+                          : [...selectedTimes, chapter.time],
+                      )}
+                      aria-label={`Incluir ${chapter.title} no corte`}
+                      title="Selecionar para o corte"
+                      className={`absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-md border shadow-sm transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/40 focus-visible:ring-offset-2 ${selectedChapterTimes.includes(chapter.time) ? `${tc.checkboxCheckedBg} ${tc.checkboxCheckedBorder} ${tc.checkboxCheckText}` : `${tc.checkboxBg} ${tc.checkboxBorder}`}`}
+                    >
+                      {selectedChapterTimes.includes(chapter.time) && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
+                    </button>
+                    </div>
                     ))}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={createMusicCut}
+                  disabled={selectedChapters.length === 0}
+                  className={`mt-2 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tc.text} ${tc.settingsButtonBg} ${tc.settingsButtonHoverBg}`}
+                >
+                  <Scissors className="h-3.5 w-3.5" />
+                  Criar corte{selectedChapters.length > 0 ? ` (${selectedChapters.length})` : ""}
+                </button>
               </div>
             )}
             {(!currentTrack.chapters || currentTrack.chapters.length === 0) && (

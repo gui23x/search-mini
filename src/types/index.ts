@@ -34,6 +34,12 @@ export interface MusicTrack {
     title: string;
     url: string;
     chapters?: MusicChapter[];
+    cutSegments?: MusicTrackSegment[];
+    coverHue?: number;
+}
+
+export interface MusicTrackSegment extends MusicChapter {
+    end?: number;
 }
 
 export interface MusicChapter {

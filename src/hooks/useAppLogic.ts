@@ -28,7 +28,7 @@ const getYouTubeVideoId = (url: string): string | null => {
 
 const normalizeMusicTracks = (tracks: unknown): MusicTrack[] => {
   if (!Array.isArray(tracks)) return [];
-  const seenVideoIds = new Set<string>();
+  const seenTrackIds = new Set<string>();
   return tracks.filter((track): track is MusicTrack => {
     if (
       typeof track?.id !== 'string' ||
@@ -36,11 +36,11 @@ const normalizeMusicTracks = (tracks: unknown): MusicTrack[] => {
       !/^[\w-]{11}$/.test(track.videoId) ||
       typeof track?.title !== 'string' ||
       typeof track?.url !== 'string' ||
-      seenVideoIds.has(track.videoId)
+      seenTrackIds.has(track.id)
     ) {
       return false;
     }
-    seenVideoIds.add(track.videoId);
+    seenTrackIds.add(track.id);
     return true;
   }).map((track) => ({
     ...track,
@@ -50,6 +50,18 @@ const normalizeMusicTracks = (tracks: unknown): MusicTrack[] => {
         Number.isFinite(chapter.time) &&
         chapter.time >= 0
       )
+      : undefined,
+    cutSegments: Array.isArray(track.cutSegments)
+      ? track.cutSegments.filter((segment) =>
+        typeof segment?.title === 'string' &&
+        Number.isFinite(segment.time) &&
+        segment.time >= 0 &&
+        (segment.end === undefined ||
+          (Number.isFinite(segment.end) && segment.end > segment.time))
+      )
+      : undefined,
+    coverHue: Number.isInteger(track.coverHue) && track.coverHue >= 0 && track.coverHue < 360
+      ? track.coverHue
       : undefined,
   }));
 };
@@ -410,7 +422,7 @@ export const useAppLogic = () => {
         setMusicInputError('Cole uma URL válida de vídeo ou música do YouTube.');
         return;
       }
-      if (musicTracks.some(track => track.videoId === videoId)) {
+      if (musicTracks.some(track => track.videoId === videoId && !track.cutSegments)) {
         setSearchQuery('');
         clearMusicInputError();
         setMusicInputError('Essa música já está na playlist.');
