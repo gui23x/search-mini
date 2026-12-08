@@ -62,9 +62,14 @@ export const WorkspaceSection: React.FC<WorkspaceSectionProps> = ({
             return (
               <motion.div
                 key={card.id}
+                layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: (index % 12) * 0.03 }}
+                transition={{
+                  layout: { duration: 0.38, ease: [0.25, 1, 0.5, 1] },
+                  opacity: { delay: (index % 12) * 0.03 },
+                  y: { delay: (index % 12) * 0.03 },
+                }}
                 onDragOver={(event: DragEvent<HTMLDivElement>) => {
                   event.preventDefault();
                   setDropTargetId(card.id);
