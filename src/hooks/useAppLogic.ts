@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { webEngines, allEngines } from '../constants/engines';
 import { WorkspaceCard, WorkspaceCardFormData, SearchEngine, MusicTrack, MusicVisualizationMode, NoteCard, NoteSize, NotesSearchMode } from '../types';
 import { ThemePreference } from '../constants/themeClasses';
+import { openWebSearch } from '../utils/openWebSearch';
 
 export type ChatSession = {
   id: string;
@@ -100,6 +101,38 @@ const readNotes = (): NoteCard[] => {
   }
 };
 
+const normalizeWorkspaceCards = (cards: unknown): WorkspaceCard[] => {
+  if (!Array.isArray(cards)) return [];
+  return cards.flatMap((card): WorkspaceCard[] => {
+    if (typeof card !== 'object' || card === null) return [];
+    const candidate = card as Record<string, unknown>;
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.title !== 'string' ||
+      typeof candidate.url !== 'string' ||
+      typeof candidate.icon !== 'string' ||
+      typeof candidate.image !== 'string'
+    ) return [];
+
+    return [{
+      id: candidate.id,
+      title: candidate.title,
+      url: candidate.url,
+      icon: candidate.icon,
+      image: candidate.image,
+      ...(typeof candidate.imageLight === 'string'
+        ? { imageLight: candidate.imageLight }
+        : {}),
+      ...(typeof candidate.imageDark === 'string'
+        ? { imageDark: candidate.imageDark }
+        : {}),
+      ...(typeof candidate.dynamicImages === 'boolean'
+        ? { dynamicImages: candidate.dynamicImages }
+        : {}),
+    }];
+  });
+};
+
 /**
  * Custom hook para gerenciar toda a lógica de estado do App
  */
@@ -134,6 +167,7 @@ export const useAppLogic = () => {
       : 'waves';
   });
   const [notes, setNotes] = useState<NoteCard[]>(readNotes);
+  const previousNotesValue = useRef(JSON.stringify(notes));
   const [noteSize, setNoteSize] = useState<NoteSize>(() => {
     const saved = localStorage.getItem('noteSize');
     return saved === 'small' || saved === 'large' ? saved : 'medium';
@@ -177,6 +211,7 @@ export const useAppLogic = () => {
     const saved = localStorage.getItem('workspaceCards');
     return saved ? JSON.parse(saved) : [];
   });
+  const previousWorkspaceCardsValue = useRef(JSON.stringify(workspaceCards));
   const [workspaceModalOpen, setWorkspaceModalOpen] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [cardFormData, setCardFormData] = useState<WorkspaceCardFormData>({
@@ -212,6 +247,28 @@ export const useAppLogic = () => {
     localStorage.removeItem('userSubscriptions');
     localStorage.removeItem('fontPreference');
   }, []);
+  useEffect(() => {
+    const handleStorageUpdate = (event: StorageEvent) => {
+      if (event.key === 'notes') {
+        try {
+          setNotes(normalizeNotes(event.newValue === null ? [] : JSON.parse(event.newValue)));
+        } catch (error) {
+          console.error('Não foi possível sincronizar as notas recebidas.', error);
+        }
+      } else if (event.key === 'workspaceCards') {
+        try {
+          setWorkspaceCards(
+            normalizeWorkspaceCards(event.newValue === null ? [] : JSON.parse(event.newValue)),
+          );
+        } catch (error) {
+          console.error('Não foi possível sincronizar os cards do Workspace recebidos.', error);
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageUpdate);
+    return () => window.removeEventListener('storage', handleStorageUpdate);
+  }, []);
   useEffect(() => { localStorage.setItem('isMonochromeMode', String(isMonochromeMode)); }, [isMonochromeMode]);
   useEffect(() => { localStorage.setItem('workspaceSearchFallback', String(workspaceSearchFallback)); }, [workspaceSearchFallback]);
   useEffect(() => {
@@ -236,7 +293,23 @@ export const useAppLogic = () => {
   }, [musicVisualizationMode]);
   useEffect(() => {
     try {
-      localStorage.setItem('notes', JSON.stringify(notes));
+      const serializedNotes = JSON.stringify(notes);
+      const notesChanged = previousNotesValue.current !== serializedNotes;
+      const storedNotes = localStorage.getItem('notes');
+      if (!notesChanged && storedNotes !== null && storedNotes !== serializedNotes) {
+        const normalizedStoredNotes = normalizeNotes(JSON.parse(storedNotes));
+        if (JSON.stringify(normalizedStoredNotes) !== serializedNotes) {
+          setNotes(normalizedStoredNotes);
+          return;
+        }
+      }
+      localStorage.setItem('notes', serializedNotes);
+      if (notesChanged) {
+        const timestampKey = 'searchMiniSync:notes:updatedAt';
+        const previousTimestamp = Number(localStorage.getItem(timestampKey)) || 0;
+        localStorage.setItem(timestampKey, String(Math.max(Date.now(), previousTimestamp + 1)));
+      }
+      previousNotesValue.current = serializedNotes;
     } catch (error) {
       console.error('Não foi possível salvar as notas.', error);
     }
@@ -246,7 +319,28 @@ export const useAppLogic = () => {
   useEffect(() => { localStorage.setItem('themePreference', themePreference); }, [themePreference]);
   useEffect(() => {
     try {
-      localStorage.setItem('workspaceCards', JSON.stringify(workspaceCards));
+      const serializedWorkspaceCards = JSON.stringify(workspaceCards);
+      const workspaceCardsChanged =
+        previousWorkspaceCardsValue.current !== serializedWorkspaceCards;
+      const storedWorkspaceCards = localStorage.getItem('workspaceCards');
+      if (
+        !workspaceCardsChanged &&
+        storedWorkspaceCards !== null &&
+        storedWorkspaceCards !== serializedWorkspaceCards
+      ) {
+        const normalizedStoredCards = normalizeWorkspaceCards(JSON.parse(storedWorkspaceCards));
+        if (JSON.stringify(normalizedStoredCards) !== serializedWorkspaceCards) {
+          setWorkspaceCards(normalizedStoredCards);
+          return;
+        }
+      }
+      localStorage.setItem('workspaceCards', serializedWorkspaceCards);
+      if (workspaceCardsChanged) {
+        const timestampKey = 'searchMiniSync:workspaceCards:updatedAt';
+        const previousTimestamp = Number(localStorage.getItem(timestampKey)) || 0;
+        localStorage.setItem(timestampKey, String(Math.max(Date.now(), previousTimestamp + 1)));
+      }
+      previousWorkspaceCardsValue.current = serializedWorkspaceCards;
     } catch (error) {
       console.error('Não foi possível salvar os cards do workspace.', error);
       alert('Não foi possível salvar os cards. Remova uma imagem ou use um arquivo menor.');
@@ -455,15 +549,19 @@ export const useAppLogic = () => {
       }
       if (workspaceSearchFallback) {
         const fallbackEngine = webEngines.find(e => e.id === lastSearchEngineId) || webEngines[0];
-        window.location.href = fallbackEngine.url + encodeURIComponent(searchQuery);
+        openWebSearch(fallbackEngine, searchQuery);
       }
       return;
     }
     if (activeEngineId === 'notes') {
       if (notesSearchMode === 'web') {
         const searchEngine = webEngines.find(engine => engine.id === lastSearchEngineId) || webEngines[0];
-        window.location.href = searchEngine.url + encodeURIComponent(searchQuery);
+        openWebSearch(searchEngine, searchQuery);
       }
+      return;
+    }
+    if (webEngines.some(engine => engine.id === activeEngineId)) {
+      openWebSearch(currentActiveEngine, searchQuery);
       return;
     }
     window.location.href = currentActiveEngine.url + encodeURIComponent(searchQuery);

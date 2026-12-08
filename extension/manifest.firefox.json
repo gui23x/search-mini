@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Search Mini",
+  "version": "0.0.0",
+  "description": "Tradução, cálculos, Notas e Workspace do Search Mini.",
+  "icons": {
+    "16": "extension-icons/icon16.png",
+    "32": "extension-icons/icon32.png",
+    "48": "extension-icons/icon48.png",
+    "128": "extension-icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Search Mini",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "extension-icons/icon16.png",
+      "32": "extension-icons/icon32.png",
+      "48": "extension-icons/icon48.png"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; style-src 'self' 'unsafe-inline' https://api.fontshare.com; font-src 'self' data: https://cdn.fontshare.com; img-src 'self' data: https:; frame-src 'self' https://www.youtube-nocookie.com https://assets.pinterest.com; connect-src 'self' https://api.mymemory.translated.net https://open.er-api.com https://generativelanguage.googleapis.com;"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "search-mini@gui23x.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["searchTerms"]
+      }
+    }
+  },
+  "host_permissions": [
+    "https://api.mymemory.translated.net/*",
+    "https://open.er-api.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "permissions": [
+    "storage"
+  ],
+  "optional_permissions": [
+    "scripting"
+  ],
+  "optional_host_permissions": ["https://searchmini.vercel.app/*"]
+}

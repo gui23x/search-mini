@@ -38,6 +38,7 @@ import {
   describeBasicMathInEnglish,
   looksLikeMathExpression,
 } from "./utils/basicMath";
+import { openWebSearch } from "./utils/openWebSearch";
 
 const isLikelyEnglish = (text: string): boolean => {
   const normalized = text.toLocaleLowerCase("en");
@@ -327,8 +328,7 @@ export default function App() {
 
   const searchWithTranslation = () => {
     if (!hasCurrentTranslation || !translatedText) return;
-    window.location.href =
-      logic.currentActiveEngine.url + encodeURIComponent(translatedText);
+    openWebSearch(logic.currentActiveEngine, translatedText);
   };
 
   const copyTranslation = async () => {

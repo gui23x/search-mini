@@ -29,7 +29,7 @@ O Search Mini reúne diferentes formas de pesquisar e organizar conteúdo em uma
 
 ## Como usar
 
-1. Use o seletor à esquerda da barra de pesquisa para escolher uma sessão ou mecanismo de busca.
+1. Use o seletor à esquerda da barra de pesquisa para escolher uma sessão ou mecanismo. Pesquisas Web (Google, DuckDuckGo, Brave ou Bing) abrem em uma nova guia, mantendo o Search Mini aberto para continuar tocando música.
 2. No computador, passe o cursor sobre **Web**, **Tema** ou **Data** para abrir as opções. Em dispositivos touch, toque para expandir.
 3. Para traduzir consultas Web automaticamente entre português e inglês, ative **Tradução automática** no submenu **Web**. A opção fica salva no dispositivo e acompanha a importação/exportação de dados.
 4. Na sessão **Música**, cole uma URL de vídeo do YouTube na barra de pesquisa para adicionar uma faixa à playlist.
@@ -57,6 +57,35 @@ npm run build  # Build de produção
 npm run preview
 ```
 
+## Extensão para Chromium e Firefox
+
+As extensões oferecem um popup compacto no ícone, com tradução, cálculos rápidos, Notas e Workspace. A busca completa continua na homepage; a nova guia encaminha para `https://searchmini.vercel.app/`. Cada navegador tem um build próprio:
+
+```bash
+npm run build:extension  # Chromium: Chrome, Edge e Brave; gera dist/
+npm run build:firefox    # Firefox; gera dist-firefox/
+```
+
+### Chrome, Edge ou Brave
+
+1. Abra `chrome://extensions` (ou `edge://extensions`), ative **Modo do desenvolvedor** e clique em **Carregar sem compactação**.
+2. Selecione a pasta `dist`. Abra uma nova guia para ver o Search Mini; clique no ícone da extensão para abrir o popup.
+
+### Firefox (sem compactar)
+
+1. Gere `dist-firefox/` com `npm run build:firefox`.
+2. Abra `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária...** e selecione `dist-firefox/manifest.json`. Não precisa criar nem importar um ZIP.
+3. Abra uma nova guia para testar. A extensão temporária é removida ao fechar o Firefox; carregue-a novamente após reiniciar.
+
+### Notas e Workspace no popup
+
+1. No popup, digite ou cole o texto no tradutor; o resultado é atualizado automaticamente. Cálculos podem ser digitados no campo **Matemática**.
+2. **Notas** e **Workspace** ficam salvos no armazenamento local da extensão e podem ser acessados pelo popup sem abrir a homepage.
+3. Para manter os dados da extensão e da homepage sincronizados, escolha **Ativar sincronização** e autorize o acesso opcional a `searchmini.vercel.app`. Na primeira sincronização, abra a homepage uma vez para importar os dados existentes; depois disso, Notas e Workspace ficam acessíveis no popup sem abrir o site. As alterações são sincronizadas automaticamente quando a homepage estiver aberta, e a edição mais recente prevalece.
+4. Notas podem ser filtradas, criadas, editadas e excluídas; no Workspace, filtre os favoritos e abra-os em novas abas.
+
+O popup não tem player de música; ele continua disponível na página normal do Search Mini. Tradução e cálculos funcionam sem conceder acesso ao site. A chave da API Gemini não é incluída nos builds de extensão.
+
 ## Tecnologias
 
 - React e TypeScript
@@ -64,7 +93,7 @@ npm run preview
 - Tailwind CSS
 - Lucide React
 - Motion
-- LocalStorage para persistência local
+- LocalStorage na homepage e `storage.local` na extensão
 
 ## Desenvolvedor
 
