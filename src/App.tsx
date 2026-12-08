@@ -1206,6 +1206,7 @@ export default function App() {
             setEditingCardId={logic.setEditingCardId}
             setWorkspaceModalOpen={logic.setWorkspaceModalOpen}
             workspaceCards={logic.workspaceCards}
+            setWorkspaceCards={logic.setWorkspaceCards}
           />
         )}
 

@@ -6,6 +6,7 @@ import {
   Download,
   Globe,
   Layout,
+  LoaderCircle,
   Music2,
   Palette,
   StickyNote,
@@ -120,6 +121,7 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
   setQuickGuideOpen,
 }) => {
   const [imageUploadError, setImageUploadError] = useState("");
+  const [isDownloading, setIsDownloading] = useState(false);
 
   React.useEffect(() => {
     if (!quickGuideOpen) return;
@@ -585,6 +587,7 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
               <div className="flex justify-between items-center mt-6">
                 <button
                   onClick={() => {
+                    setIsDownloading(true);
                     const blob = new Blob([exportDataJson], {
                       type: "application/json",
                     });
@@ -596,12 +599,18 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
                     a.click();
                     document.body.removeChild(a);
                     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    window.setTimeout(() => setIsDownloading(false), 900);
                   }}
-                  className="p-2.5 rounded-lg text-xs font-medium bg-zinc-700 text-white hover:bg-zinc-600 transition-colors flex items-center justify-center"
-                  title="Baixar backup JSON"
-                  aria-label="Baixar backup JSON"
+                  disabled={isDownloading}
+                  className="p-2.5 rounded-lg text-xs font-medium bg-zinc-700 text-white hover:bg-zinc-600 transition-colors flex items-center justify-center disabled:cursor-wait"
+                  title={isDownloading ? "Preparando download..." : "Baixar backup JSON"}
+                  aria-label={isDownloading ? "Preparando download" : "Baixar backup JSON"}
                 >
-                  <Download className="w-5 h-5" />
+                  {isDownloading ? (
+                    <LoaderCircle className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Download className="w-5 h-5" />
+                  )}
                 </button>
                 <div className="flex gap-2">
                   <button
