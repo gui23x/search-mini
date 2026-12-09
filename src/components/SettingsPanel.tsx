@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
 import { MusicVisualizationMode } from "../types";
@@ -7,6 +7,26 @@ import { MusicVisualization } from "./MusicVisualization";
 const musicVisualizations: Array<{ mode: MusicVisualizationMode; label: string }> = [
   { mode: "waves", label: "Ondas" },
   { mode: "beats", label: "Batidas" },
+  { mode: "quadSine", label: "Senoide Quádrupla" },
+  { mode: "tripleSine", label: "Senoide Tripla" },
+  { mode: "saturnOrbit", label: "Órbita de Saturno" },
+  { mode: "sideRocket", label: "Foguete de Lado" },
+  { mode: "sportsCarMeteor", label: "Carro Esportivo & Meteoro" },
+  { mode: "mirroredPulse", label: "Pulso Espelhado" },
+  { mode: "classicVinyl", label: "Vinil Clássico" },
+  { mode: "infinityLoop", label: "Loop Infinito" },
+  { mode: "analogTurntable", label: "Toca-Discos Analógico" },
+  { mode: "needleSpectrum", label: "Espectro de Agulhas" },
+  { mode: "quintupleWaves", label: "Ondas Quíntuplas" },
+  { mode: "vinylSideWave", label: "Vinil & Onda Lateral" },
+  { mode: "acousticBeam", label: "Feixe Acústico" },
+  { mode: "floatingMatrix", label: "Matriz Flutuante" },
+  { mode: "stereoVinyl", label: "Vinil Estéreo" },
+  { mode: "continuousTape", label: "Fita Contínua" },
+  { mode: "expandingRings", label: "Anéis Expansivos" },
+  { mode: "organicEqualizer", label: "Equalizador Orgânico" },
+  { mode: "orbitalVinyl", label: "Vinil Orbital" },
+  { mode: "lissajousWave", label: "Onda de Lissajous" },
   { mode: "none", label: "Nada" },
 ];
 
@@ -40,6 +60,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   setMusicVisualizationMode,
   setShowSettingsPanel,
 }) => {
+  const [hoveredVisualizationMode, setHoveredVisualizationMode] =
+    useState<MusicVisualizationMode | null>(null);
+  const [focusedVisualizationMode, setFocusedVisualizationMode] =
+    useState<MusicVisualizationMode | null>(null);
+  const activePreviewMode =
+    hoveredVisualizationMode ?? focusedVisualizationMode;
+
   return (
     <motion.div
       initial={{ height: 0, opacity: 0, y: -6, marginTop: 0 }}
@@ -108,19 +135,29 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <legend className={`mb-2 text-[10px] font-semibold ${tc.settingsLabelText}`}>
                   Visualização do mini player
                 </legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {musicVisualizations.map(({ mode, label }) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setMusicVisualizationMode(mode)}
-                      aria-pressed={musicVisualizationMode === mode}
-                      className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] transition-colors ${musicVisualizationMode === mode ? `${tc.channelCardSelectedBorder} ${tc.text} bg-black/5` : `${tc.videoCardBorder} ${tc.buttonText} ${tc.buttonHoverBg}`}`}
-                    >
-                      <MusicVisualization mode={mode} isPlaying preview />
-                      <span>{label}</span>
-                    </button>
-                  ))}
+                <div className="music-visual-options overflow-y-auto overscroll-contain pr-1">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {musicVisualizations.map(({ mode, label }) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setMusicVisualizationMode(mode)}
+                        onMouseEnter={() => setHoveredVisualizationMode(mode)}
+                        onMouseLeave={() => setHoveredVisualizationMode(null)}
+                        onFocus={() => setFocusedVisualizationMode(mode)}
+                        onBlur={() => setFocusedVisualizationMode(null)}
+                        aria-pressed={musicVisualizationMode === mode}
+                        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border px-2 py-1.5 text-[10px] transition-colors ${musicVisualizationMode === mode ? `${tc.channelCardSelectedBorder} ${tc.text} bg-black/5` : `${tc.videoCardBorder} ${tc.buttonText} ${tc.buttonHoverBg}`}`}
+                      >
+                        <MusicVisualization
+                          mode={mode}
+                          isPlaying={activePreviewMode === mode}
+                          preview
+                        />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </fieldset>
             )}

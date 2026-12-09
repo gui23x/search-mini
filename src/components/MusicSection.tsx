@@ -948,7 +948,7 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
 
       {musicBackgroundEnabled && !isMusicSessionActive && createPortal(
         <div
-          className={`fixed bottom-3 left-1/2 z-[80] flex w-[min(88vw,21rem)] -translate-x-1/2 flex-col gap-1 overflow-hidden rounded-[18px] border px-3 py-2 backdrop-blur-xl ${tc.settingsPanelBg} ${tc.settingsPanelBorder} ${tc.text}`}
+          className={`music-mini-player fixed bottom-3 left-1/2 z-[80] flex w-[min(88vw,21rem)] -translate-x-1/2 flex-col gap-1 overflow-hidden rounded-[18px] border px-3 py-2 backdrop-blur-xl ${tc.settingsPanelBg} ${tc.settingsPanelBorder} ${tc.text}`}
           role="group"
           aria-label="Mini player de música"
         >

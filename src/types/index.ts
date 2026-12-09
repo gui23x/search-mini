@@ -47,7 +47,30 @@ export interface MusicChapter {
     time: number;
 }
 
-export type MusicVisualizationMode = "waves" | "none" | "beats";
+export type MusicVisualizationMode =
+    | "waves"
+    | "none"
+    | "beats"
+    | "quadSine"
+    | "tripleSine"
+    | "saturnOrbit"
+    | "sideRocket"
+    | "sportsCarMeteor"
+    | "mirroredPulse"
+    | "classicVinyl"
+    | "infinityLoop"
+    | "analogTurntable"
+    | "needleSpectrum"
+    | "quintupleWaves"
+    | "vinylSideWave"
+    | "acousticBeam"
+    | "floatingMatrix"
+    | "stereoVinyl"
+    | "continuousTape"
+    | "expandingRings"
+    | "organicEqualizer"
+    | "orbitalVinyl"
+    | "lissajousWave";
 
 export interface NoteCard {
     id: string;

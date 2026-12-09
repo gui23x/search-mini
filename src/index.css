@@ -72,7 +72,9 @@
   position: relative;
   display: flex;
   width: 100%;
-  height: 13px;
+  height: clamp(12px, 6vh, 32px);
+  max-height: 100%;
+  min-height: 12px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -82,8 +84,8 @@
 }
 
 .music-visual-preview {
-  width: 4.5rem;
-  height: 16px;
+  height: clamp(12px, 6vh, 32px);
+  min-height: 12px;
 }
 
 .music-visual-waves svg {
@@ -120,6 +122,7 @@
 .music-visual-bars {
   display: flex;
   height: 100%;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 2px;
@@ -138,6 +141,255 @@
   animation: music-beat 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
 }
 
+.music-visual-eq i,
+.music-visual-needles i,
+.music-visual-organic i {
+  min-height: 2px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform: scaleY(0.14);
+  transform-origin: center;
+}
+
+.music-visual-eq i {
+  width: 2.5px;
+}
+
+.music-visual-needles i {
+  width: 2px;
+}
+
+.music-visual-organic i {
+  width: 3px;
+}
+
+.music-visual-mirroredPulse.is-playing .music-visual-eq i,
+.music-visual-needleSpectrum.is-playing .music-visual-needles i,
+.music-visual-organicEqualizer.is-playing .music-visual-organic i {
+  animation: music-eq 2.8s ease-in-out infinite;
+}
+
+.music-visual-needleSpectrum.is-playing .music-visual-needles i {
+  animation-name: music-eq-needles;
+}
+
+.music-visual-organicEqualizer.is-playing .music-visual-organic i {
+  animation-name: music-eq-organic;
+}
+
+.music-visual-dots {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.music-visual-dots i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.music-visual-floatingMatrix.is-playing .music-visual-dots i {
+  animation: music-dot-wave 2.8s ease-in-out infinite;
+}
+
+.music-visual-rings {
+  width: 36px;
+  height: 100%;
+  max-height: 32px;
+  overflow: visible;
+}
+
+.music-visual-rings circle {
+  fill: none;
+  stroke: currentColor;
+}
+
+.music-visual-rings circle:first-child {
+  stroke: #525252;
+  stroke-width: 1;
+}
+
+.music-visual-ring-pulse {
+  stroke-width: 1.3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.music-visual-expandingRings.is-playing .music-visual-ring-pulse {
+  animation: music-loop-ring 4.2s ease-in-out infinite;
+}
+
+.music-visual-ring-center {
+  fill: #8a8a8a !important;
+  stroke: none !important;
+}
+
+.music-visual-vinyl {
+  width: 32px;
+  height: 100%;
+  max-height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+}
+
+.music-visual-classicVinyl.is-playing .music-visual-vinyl,
+.music-visual-stereoVinyl.is-playing .music-visual-stereo-disc,
+.music-visual-vinylSideWave.is-playing .music-visual-side-disc,
+.music-visual-orbitalVinyl.is-playing .music-visual-orbital-disc {
+  animation: music-vinyl-spin 8.5s linear infinite;
+}
+
+.music-visual-vinyl-label {
+  fill: #2e2e2e !important;
+  stroke: #8a8a8a !important;
+  stroke-width: 0.8;
+}
+
+.music-visual-vinyl-hole {
+  fill: #141414;
+  stroke: none;
+}
+
+.music-visual-turntable {
+  width: 54px;
+  height: 100%;
+  max-height: 32px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.music-visual-turntable-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.music-visual-analogTurntable.is-playing .music-visual-turntable-disc {
+  animation: music-vinyl-spin 8s linear infinite;
+}
+
+.music-visual-tonearm {
+  transform-origin: 54px 8px;
+}
+
+.music-visual-tonearm circle {
+  fill: #525252;
+}
+
+.music-visual-tonearm rect {
+  fill: #e5e5e5;
+}
+
+.music-visual-analogTurntable.is-playing .music-visual-tonearm {
+  animation: music-tonearm-sway 6.5s ease-in-out infinite;
+}
+
+.music-visual-stereo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #8a8a8a;
+  font-family: monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.music-visual-stereo-disc {
+  width: 32px;
+  height: 100%;
+  max-height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.music-visual-stereo-disc circle:nth-child(2),
+.music-visual-stereo-disc circle:nth-child(3) {
+  stroke-dasharray: 20 9;
+  stroke: #525252;
+}
+
+.music-visual-stereo-disc circle:last-child {
+  fill: currentColor;
+}
+
+.music-visual-side-disc,
+.music-visual-orbital-disc {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 30px;
+  height: min(30px, 100%);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  pointer-events: none;
+}
+
+.music-visual-side-disc {
+  left: 2px;
+  transform: translateY(-50%);
+}
+
+.music-visual-orbital-disc {
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+}
+
+.music-visual-vinylSideWave.is-playing .music-visual-side-disc {
+  animation-name: music-vinyl-centered-spin;
+}
+
+.music-visual-orbitalVinyl.is-playing .music-visual-orbital-disc {
+  animation-name: music-vinyl-centered-spin;
+}
+
+.music-visual-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.music-mini-player {
+  max-height: max(60px, min(112px, 30vh));
+}
+
+.music-mini-player > .music-visual {
+  flex: 1 1 32px;
+  height: auto;
+  min-height: 12px;
+  max-height: 32px;
+}
+
+.music-visual-options::-webkit-scrollbar {
+  width: 5px;
+}
+
+.music-visual-options::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.music-visual-options {
+  max-height: min(14rem, 42vh);
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+
 @keyframes music-wave-flow {
   from {
     transform: translateY(-2px) scaleY(0.68);
@@ -150,6 +402,85 @@
 @keyframes music-beat {
   to {
     transform: scaleY(1);
+  }
+}
+
+@keyframes music-dot-wave {
+  0%, 100% {
+    transform: translateY(-3px) scale(0.75);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(3px) scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes music-eq {
+  0%, 100% {
+    transform: scaleY(0.14);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes music-eq-needles {
+  0%, 100% {
+    transform: scaleY(0.12);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes music-eq-organic {
+  0%, 100% {
+    transform: scaleY(0.16);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes music-loop-ring {
+  from {
+    transform: scale(0.5);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes music-vinyl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes music-vinyl-centered-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes music-tonearm-sway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
   }
 }
 

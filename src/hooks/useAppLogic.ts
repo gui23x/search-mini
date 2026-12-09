@@ -129,9 +129,41 @@ export const useAppLogic = () => {
   );
   const [musicVisualizationMode, setMusicVisualizationMode] = useState<MusicVisualizationMode>(() => {
     const savedMode = localStorage.getItem('musicVisualizationMode');
-    return savedMode === 'none' || savedMode === 'beats'
-      ? savedMode
-      : 'waves';
+    switch (savedMode) {
+      case 'none':
+      case 'beats':
+      case 'quadSine':
+      case 'tripleSine':
+      case 'saturnOrbit':
+      case 'sideRocket':
+      case 'sportsCarMeteor':
+      case 'mirroredPulse':
+      case 'classicVinyl':
+      case 'infinityLoop':
+      case 'analogTurntable':
+      case 'needleSpectrum':
+      case 'quintupleWaves':
+      case 'vinylSideWave':
+      case 'acousticBeam':
+      case 'floatingMatrix':
+      case 'stereoVinyl':
+      case 'continuousTape':
+      case 'expandingRings':
+      case 'organicEqualizer':
+      case 'orbitalVinyl':
+      case 'lissajousWave':
+        return savedMode;
+      case 'spectrum':
+        return 'needleSpectrum';
+      case 'dots':
+        return 'floatingMatrix';
+      case 'pulse':
+        return 'expandingRings';
+      case 'vinyl':
+        return 'classicVinyl';
+      default:
+        return 'waves';
+    }
   });
   const [notes, setNotes] = useState<NoteCard[]>(readNotes);
   const [noteSize, setNoteSize] = useState<NoteSize>(() => {
