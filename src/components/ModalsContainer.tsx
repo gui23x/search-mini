@@ -347,9 +347,6 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
                     placeholder="https://..."
                     className={`w-full rounded-lg px-3 py-2 text-sm outline-none transition-colors ${tc.settingsInputBg} ${tc.settingsInputBorder} ${tc.settingsInputFocusBorder} ${tc.text}`}
                   />
-                  <p className={`mt-1 text-[10px] ${tc.settingsLabelText}`}>
-                    Links de pins do Pinterest (/pin/ID) também exibem uma prévia.
-                  </p>
                 </div>
                 <div>
                   <label
@@ -392,7 +389,7 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
                       <label
                         className={`block text-[10px] font-semibold mb-1.5 tracking-wider ${tc.settingsLabelText}`}
                       >
-                        Imagem para tema claro/pastel
+                        Tema Claro
                       </label>
                       <input
                         type="text"
@@ -429,7 +426,7 @@ export const ModalsContainer: React.FC<ModalsContainerProps> = ({
                       <label
                         className={`block text-[10px] font-semibold mb-1.5 tracking-wider ${tc.settingsLabelText}`}
                       >
-                        Imagem para tema escuro/preto
+                        Tema Escuro
                       </label>
                       <input
                         type="text"
