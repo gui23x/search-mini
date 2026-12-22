@@ -120,7 +120,6 @@ export const useAppLogic = () => {
   const [rainEnabled, setRainEnabled] = useState(
     () => localStorage.getItem('rainEnabled') === 'true',
   );
-  const [isRainInForecast, setIsRainInForecast] = useState(false);
   const [isMonochromeMode, setIsMonochromeMode] = useState(() => localStorage.getItem('isMonochromeMode') === 'true');
   const [workspaceSearchFallback, setWorkspaceSearchFallback] = useState(() => localStorage.getItem('workspaceSearchFallback') === 'true');
   const [isEnglishTranslationEnabled, setIsEnglishTranslationEnabled] = useState(
@@ -303,48 +302,6 @@ export const useAppLogic = () => {
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
-
-  useEffect(() => {
-    if (!rainEnabled) {
-      setIsRainInForecast(false);
-      return;
-    }
-    if (!navigator.geolocation) {
-      setIsRainInForecast(false);
-      setRainEnabled(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}&longitude=${coords.longitude}&daily=precipitation_probability_max,weather_code&timezone=auto&forecast_days=1`;
-          const response = await fetch(url, { signal: controller.signal });
-          if (!response.ok) throw new Error(`Open-Meteo respondeu com ${response.status}`);
-          const data = await response.json();
-          const probability = data.daily?.precipitation_probability_max?.[0];
-          const weatherCode = data.daily?.weather_code?.[0];
-          const rainyCode = typeof weatherCode === 'number'
-            && ((weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82));
-          setIsRainInForecast(rainyCode || (typeof probability === 'number' && probability >= 50));
-        } catch (error) {
-          if (!controller.signal.aborted) {
-            console.error('Não foi possível consultar a previsão de chuva.', error);
-            setIsRainInForecast(false);
-          }
-        }
-      },
-      (error) => {
-        console.warn('Localização não disponível para previsão de chuva.', error.message);
-        setIsRainInForecast(false);
-        setRainEnabled(false);
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 30 * 60 * 1000 },
-    );
-
-    return () => controller.abort();
-  }, [rainEnabled]);
 
   useEffect(() => () => {
     if (musicInputErrorTimeoutRef.current) clearTimeout(musicInputErrorTimeoutRef.current);
@@ -597,7 +554,7 @@ export const useAppLogic = () => {
     activeEngineId, setActiveEngineId, searchQuery, setSearchQuery, isMenuOpen, setIsMenuOpen, lastSearchEngineId,
     isSubmenuOpen, setIsSubmenuOpen, isThemeSubmenuOpen, setIsThemeSubmenuOpen, isDataSubmenuOpen, setIsDataSubmenuOpen,
     showSettingsPanel, setShowSettingsPanel, isMonochromeMode, setIsMonochromeMode,
-    christmasEnabled, setChristmasEnabled, rainEnabled, setRainEnabled, isRainInForecast,
+    christmasEnabled, setChristmasEnabled, rainEnabled, setRainEnabled,
     workspaceSearchFallback, setWorkspaceSearchFallback, isEnglishTranslationEnabled, setIsEnglishTranslationEnabled, isMathCalculationEnabled, setIsMathCalculationEnabled, musicTracks, setMusicTracks, musicInputError, setMusicInputError, musicBackgroundEnabled, setMusicBackgroundEnabled, musicVisualizationMode, setMusicVisualizationMode, themePreference, setThemePreference,
     isAiMode, setIsAiMode, geminiApiKey, setGeminiApiKey, geminiModel, setGeminiModel,
     chatSessions, setChatSessions, currentSessionId, setCurrentSessionId, showHistoryModal, setShowHistoryModal,

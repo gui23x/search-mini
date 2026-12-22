@@ -402,16 +402,18 @@ export default function App() {
         </div>
       )}
 
-      {logic.rainEnabled && logic.isRainInForecast && (
+      {logic.rainEnabled && (
         <div className="weather-particles rain-particles" aria-hidden="true">
-          {Array.from({ length: 70 }, (_, index) => (
+          {Array.from({ length: 60 }, (_, index) => (
             <span
               key={index}
               style={{
                 left: `${(index * 43 + 7) % 100}%`,
-                animationDelay: `${-((index * 0.37) % 4)}s`,
-                animationDuration: `${0.7 + (index % 4) * 0.12}s`,
-                opacity: 0.18 + (index % 5) * 0.06,
+                width: `${0.5 + (index % 3) * 0.25}px`,
+                height: `${3 + (index % 5)}px`,
+                animationDelay: `${-((index * 0.71) % 6)}s`,
+                animationDuration: `${3.2 + (index % 6) * 0.38}s`,
+                opacity: 0.12 + (index % 5) * 0.035,
               }}
             />
           ))}

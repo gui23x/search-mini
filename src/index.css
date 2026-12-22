@@ -505,12 +505,11 @@
 
 .rain-particles span {
   position: absolute;
-  top: -18vh;
-  width: 1px;
-  height: 7vh;
+  top: -12px;
   border-radius: 999px;
   background: currentColor;
-  transform: rotate(8deg);
+  box-shadow: 0 0 2px currentColor;
+  transform: rotate(12deg);
   animation-name: rain-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -530,15 +529,21 @@
 
 @keyframes rain-fall {
   0% {
-    transform: translate3d(0, -18vh, 0) rotate(8deg);
+    transform: translate3d(0, -12px, 0) rotate(12deg);
+  }
+  55% {
+    transform: translate3d(-7px, 58vh, 0) rotate(12deg);
   }
   100% {
-    transform: translate3d(-4vw, 118vh, 0) rotate(8deg);
+    transform: translate3d(-14px, calc(100vh + 18px), 0) rotate(12deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .music-visual.is-playing * {
+    animation: none;
+  }
+  .weather-particles span {
     animation: none;
   }
 }
