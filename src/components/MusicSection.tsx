@@ -777,7 +777,7 @@ export const MusicSection: React.FC<MusicSectionProps> = ({
             <div
               ref={playerHostRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.01]"
+              className="pointer-events-none invisible absolute left-0 top-0 h-[200px] w-[200px] max-w-none opacity-0"
             />
           </div>
         </div>

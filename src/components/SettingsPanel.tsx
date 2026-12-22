@@ -45,7 +45,7 @@ interface SettingsPanelProps {
 }
 
 /**
- * Painel expansível de configurações globais e API keys
+ * Painel expansível de configurações globais
  */
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   tc,

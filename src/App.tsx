@@ -21,6 +21,8 @@ import {
   Sun,
   Upload,
   Plus,
+  Snowflake,
+  CloudRain,
 } from "lucide-react";
 import { useAppLogic } from "./hooks/useAppLogic";
 import { themeClasses, ThemePreference } from "./constants/themeClasses";
@@ -382,6 +384,40 @@ export default function App() {
         className="hidden"
       />
 
+      {logic.christmasEnabled && (
+        <div className="weather-particles snow-particles" aria-hidden="true">
+          {Array.from({ length: 45 }, (_, index) => (
+            <span
+              key={index}
+              style={{
+                left: `${(index * 37 + 11) % 100}%`,
+                animationDelay: `${-((index * 0.83) % 12)}s`,
+                animationDuration: `${9 + (index % 7)}s`,
+                opacity: 0.25 + (index % 5) * 0.1,
+              }}
+            >
+              *
+            </span>
+          ))}
+        </div>
+      )}
+
+      {logic.rainEnabled && logic.isRainInForecast && (
+        <div className="weather-particles rain-particles" aria-hidden="true">
+          {Array.from({ length: 70 }, (_, index) => (
+            <span
+              key={index}
+              style={{
+                left: `${(index * 43 + 7) % 100}%`,
+                animationDelay: `${-((index * 0.37) % 4)}s`,
+                animationDuration: `${0.7 + (index % 4) * 0.12}s`,
+                opacity: 0.18 + (index % 5) * 0.06,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       <motion.main
         layout
         transition={{ layout: { duration: 0.38, ease: [0.25, 1, 0.5, 1] } }}
@@ -403,7 +439,7 @@ export default function App() {
                 onSubmit={logic.executeSearch}
                 className={`search-box flex-1 flex items-center rounded-[14px] px-3.5 py-2 backdrop-blur-xl transition-all duration-500 ${tc.searchBoxBg} ${tc.searchBoxBorder} ${tc.searchBoxFocusBg} ${tc.searchBoxFocusBorder} ${tc.searchBoxShadow} border`}
               >
-                <div className="relative" ref={logic.menuContainerRef}>
+                <div className="relative z-[220]" ref={logic.menuContainerRef}>
                   <button
                     type="button"
                     aria-expanded={logic.isMenuOpen}
@@ -430,7 +466,7 @@ export default function App() {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         role="menu"
-                        className={`absolute top-[calc(100%+10px)] -left-3.5 z-30 w-[min(218px,calc(100vw-16px))] rounded-[20px] border p-2.5 ${menuShadowClass} ${menuSurfaceClass}`}
+                        className={`absolute top-[calc(100%+10px)] -left-3.5 z-[200] w-[min(218px,calc(100vw-16px))] rounded-[20px] border p-2.5 ${menuShadowClass} ${menuSurfaceClass}`}
                       >
                         <div
                           className="relative"
@@ -474,7 +510,7 @@ export default function App() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute left-0 top-full z-40 w-[min(236px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:pt-0 sm:pl-4"
+                                className="absolute left-0 top-full z-[210] w-[min(236px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:pt-0 sm:pl-4"
                               >
                                 <div
                                   role="menu"
@@ -620,7 +656,7 @@ export default function App() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute left-0 top-full z-40 w-[min(140px,calc(100vw-24px))] pt-1.5 sm:bottom-[-4px] sm:left-full sm:top-auto sm:w-[140px] sm:pt-0 sm:pl-4"
+                                className="absolute left-0 top-full z-[210] w-[min(190px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:w-[190px] sm:pt-0 sm:pl-4"
                               >
                                 <div
                                   role="menu"
@@ -649,6 +685,49 @@ export default function App() {
                                       {t}
                                     </button>
                                   ))}
+                                  <div className={`my-1.5 border-t ${tc.settingsDivider}`} />
+                                  <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    aria-checked={logic.christmasEnabled}
+                                    onClick={() => {
+                                      logic.setChristmasEnabled(!logic.christmasEnabled);
+                                      if (!logic.christmasEnabled) logic.setRainEnabled(false);
+                                    }}
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[0.8rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
+                                  >
+                                    <span className="flex items-center gap-2.5">
+                                      <Snowflake className="h-[17px] w-[17px] opacity-70" />
+                                      Natal
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${logic.christmasEnabled ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+                                    >
+                                      <span className={`absolute top-0.5 h-3 w-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${logic.christmasEnabled ? "left-[17px]" : "left-0.5"}`} />
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitemcheckbox"
+                                    aria-checked={logic.rainEnabled}
+                                    onClick={() => {
+                                      logic.setRainEnabled(!logic.rainEnabled);
+                                      if (!logic.rainEnabled) logic.setChristmasEnabled(false);
+                                    }}
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[0.8rem] ${tc.buttonText} ${menuItemHoverClass} focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-current`}
+                                  >
+                                    <span className="flex items-center gap-2.5">
+                                      <CloudRain className="h-[17px] w-[17px] opacity-70" />
+                                      Chuva
+                                    </span>
+                                    <span
+                                      aria-hidden="true"
+                                      className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${logic.rainEnabled ? tc.settingsToggleBgOn : tc.settingsToggleBgOff}`}
+                                    >
+                                      <span className={`absolute top-0.5 h-3 w-3 rounded-full ${tc.settingsToggleCircleBg} transition-all ${logic.rainEnabled ? "left-[17px]" : "left-0.5"}`} />
+                                    </span>
+                                  </button>
                                 </div>
                               </motion.div>
                             )}
@@ -695,7 +774,7 @@ export default function App() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute left-0 top-full z-40 w-[min(140px,calc(100vw-24px))] pt-1.5 sm:bottom-[-4px] sm:left-full sm:top-auto sm:w-[140px] sm:pt-0 sm:pl-4"
+                                className="absolute left-0 top-full z-[210] w-[min(140px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:w-[140px] sm:pt-0 sm:pl-4"
                               >
                                 <div
                                   role="menu"
@@ -790,7 +869,7 @@ export default function App() {
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
-                                className="absolute left-0 top-full z-40 w-[min(174px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-auto sm:bottom-0 sm:w-[174px] sm:pt-0 sm:pl-4"
+                                className="absolute left-0 top-full z-[210] w-[min(174px,calc(100vw-24px))] pt-1.5 sm:left-full sm:top-0 sm:w-[174px] sm:pt-0 sm:pl-4"
                               >
                                 <div
                                   role="menu"
@@ -1189,6 +1268,16 @@ export default function App() {
                   setMusicBackgroundEnabled={logic.setMusicBackgroundEnabled}
                   musicVisualizationMode={logic.musicVisualizationMode}
                   setMusicVisualizationMode={logic.setMusicVisualizationMode}
+                  setShowSettingsPanel={logic.setShowSettingsPanel}
+                />
+              ) : logic.showSettingsPanel ? (
+                <SettingsPanel
+                  tc={tc}
+                  activeEngineId={logic.activeEngineId}
+                  isMonochromeMode={logic.isMonochromeMode}
+                  setIsMonochromeMode={logic.setIsMonochromeMode}
+                  workspaceSearchFallback={logic.workspaceSearchFallback}
+                  setWorkspaceSearchFallback={logic.setWorkspaceSearchFallback}
                   setShowSettingsPanel={logic.setShowSettingsPanel}
                 />
               ) : null}
